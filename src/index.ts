@@ -88,6 +88,16 @@ export { cableAmpacityDerating } from "./calcs/electrical/cableAmpacityDerating"
 export { powerTriangle } from "./calcs/electrical/powerTriangle";
 export { generatorSizing } from "./calcs/electrical/generatorSizing";
 
+// EHS / Process Safety calcs (batch 7)
+export { flareRadiationDistance } from "./calcs/ehs/flareRadiationDistance";
+export { gasConcentrationAtDistance } from "./calcs/ehs/gasConcentrationAtDistance";
+export { h2sExposureCheck } from "./calcs/ehs/h2sExposureCheck";
+export { flareTipVelocity } from "./calcs/ehs/flareTipVelocity";
+export { spillContainmentVolume } from "./calcs/ehs/spillContainmentVolume";
+export { combustionCo2Emissions } from "./calcs/ehs/combustionCo2Emissions";
+export { noiseAttenuation } from "./calcs/ehs/noiseAttenuation";
+export { vaporDepressuringRate } from "./calcs/ehs/vaporDepressuringRate";
+
 // A registry of the calcs available in this build (used by later sub-projects).
 import { cylinderVolume } from "./calcs/geometry/cylinderVolume";
 import { reynolds } from "./calcs/fluids/reynolds";
@@ -144,6 +154,14 @@ import { fullLoadCurrent } from "./calcs/electrical/fullLoadCurrent";
 import { cableAmpacityDerating } from "./calcs/electrical/cableAmpacityDerating";
 import { powerTriangle } from "./calcs/electrical/powerTriangle";
 import { generatorSizing } from "./calcs/electrical/generatorSizing";
+import { flareRadiationDistance } from "./calcs/ehs/flareRadiationDistance";
+import { gasConcentrationAtDistance } from "./calcs/ehs/gasConcentrationAtDistance";
+import { h2sExposureCheck } from "./calcs/ehs/h2sExposureCheck";
+import { flareTipVelocity } from "./calcs/ehs/flareTipVelocity";
+import { spillContainmentVolume } from "./calcs/ehs/spillContainmentVolume";
+import { combustionCo2Emissions } from "./calcs/ehs/combustionCo2Emissions";
+import { noiseAttenuation } from "./calcs/ehs/noiseAttenuation";
+import { vaporDepressuringRate } from "./calcs/ehs/vaporDepressuringRate";
 import type { Calc } from "./core/types";
 
 export const CALC_REGISTRY: Record<string, Calc> = {
@@ -202,4 +220,13 @@ export const CALC_REGISTRY: Record<string, Calc> = {
   [cableAmpacityDerating.id]: cableAmpacityDerating,
   [powerTriangle.id]: powerTriangle,
   [generatorSizing.id]: generatorSizing,
+  // EHS
+  [flareRadiationDistance.id]: flareRadiationDistance,
+  [gasConcentrationAtDistance.id]: gasConcentrationAtDistance,
+  [h2sExposureCheck.id]: h2sExposureCheck,
+  [flareTipVelocity.id]: flareTipVelocity,
+  [spillContainmentVolume.id]: spillContainmentVolume,
+  [combustionCo2Emissions.id]: combustionCo2Emissions,
+  [noiseAttenuation.id]: noiseAttenuation,
+  [vaporDepressuringRate.id]: vaporDepressuringRate,
 };
