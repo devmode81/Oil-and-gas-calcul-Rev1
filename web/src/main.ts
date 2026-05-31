@@ -26,7 +26,11 @@ function loadSettings(): AssistantSettings {
   }
 }
 function saveSettings(s: AssistantSettings): void {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {
+    // ignore QuotaExceededError
+  }
 }
 
 /** Talks to a deployed Worker proxy: POST { prompt } -> { completion }. */
@@ -132,7 +136,7 @@ function renderCard(res: CalcResult, title: string): void {
 
   const tier = res.trustTier;
   const alt = res.alternativeMethods?.length
-    ? ` · alt: ${res.alternativeMethods.map(esc).join(", ")}`
+    ? ` · alt: ${res.alternativeMethods.join(", ")}`
     : "";
 
   output.innerHTML = `
@@ -145,7 +149,7 @@ function renderCard(res: CalcResult, title: string): void {
             <span class="readout-unit">${esc(res.result.unit || "")}</span>
           </div>
         </div>
-        <span class="badge ${tier}">${esc(TIER_LABEL[tier] ?? tier)}</span>
+        <span class="badge ${esc(tier)}">${esc(TIER_LABEL[tier] ?? tier)}</span>
       </div>
       <div class="formula-strip">${esc(res.formula)}</div>
       <div class="card-body">
@@ -164,8 +168,8 @@ function renderCard(res: CalcResult, title: string): void {
       </div>
     </article>`;
 
-  $("#copy-val").addEventListener("click", () => navigator.clipboard?.writeText(fmt(res.result)));
-  $("#copy-md").addEventListener("click", () => navigator.clipboard?.writeText(toMarkdown(res, title)));
+  $("#copy-val").addEventListener("click", () => navigator.clipboard?.writeText(fmt(res.result))?.catch(() => {}));
+  $("#copy-md").addEventListener("click", () => navigator.clipboard?.writeText(toMarkdown(res, title))?.catch(() => {}));
   output.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -191,14 +195,26 @@ function renderMessage(html: string): void {
 }
 
 /* ---------- command bar ---------- */
+let busy = false;
 async function runQuery(q: string): Promise<void> {
   if (!q.trim()) return;
+  if (busy) return;
+  busy = true;
+  const runBtn = $<HTMLButtonElement>(".run");
+  const cmdInput = $("#command") as HTMLInputElement;
+  runBtn.disabled = true;
+  cmdInput.disabled = true;
+  renderMessage("Routing your request…");
   let r: BrainResult;
   try {
     r = await ask(q, llm);
   } catch {
     renderMessage(`Something went wrong evaluating <b>${esc(q)}</b>.`);
     return;
+  } finally {
+    busy = false;
+    runBtn.disabled = false;
+    cmdInput.disabled = false;
   }
   switch (r.kind) {
     case "result":
@@ -231,10 +247,14 @@ const HINTS = ["1550 psi to bar", "30 api to sg", "volume of a cylinder radius 3
 const hintRow = $("#hint-row");
 HINTS.forEach((h) => {
   const c = el("button", "chip", esc(h));
-  c.addEventListener("click", () => {
+  c.setAttribute("role", "button");
+  c.setAttribute("tabindex", "0");
+  const activateChip = () => {
     ($("#command") as HTMLInputElement).value = h;
     runQuery(h);
-  });
+  };
+  c.addEventListener("click", activateChip);
+  c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activateChip(); } });
   hintRow.appendChild(c);
 });
 
@@ -259,7 +279,10 @@ function renderPalette(filter = ""): void {
   rows.forEach((r) => {
     const row = el("div", "calc-row");
     row.innerHTML = `<span class="nm">${esc(r.name)}</span><span class="io">${esc(r.inputs)}</span>`;
+    row.setAttribute("role", "button");
+    row.setAttribute("tabindex", "0");
     row.addEventListener("click", () => openCalcForm(r.id));
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCalcForm(r.id); } });
     paletteList.appendChild(row);
   });
 }
@@ -347,7 +370,10 @@ function renderHistory(): void {
     row.innerHTML = `
       <div class="h-top"><span class="h-name">${esc(it.title)}</span><span class="h-val">${esc(fmt(res.result))}</span></div>
       <span class="h-time">${time}</span>`;
+    row.setAttribute("role", "button");
+    row.setAttribute("tabindex", "0");
     row.addEventListener("click", () => renderCard(res, it.title));
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); renderCard(res, it.title); } });
     historyList.appendChild(row);
   });
 }
@@ -387,13 +413,13 @@ function openSettings(): void {
       </div>
       <p class="settings-note">Natural-language routing needs an LLM. The model only <b>picks the method</b> — the maths still runs locally.</p>
 
-      <label class="set-label">Cloudflare Worker URL <span>(recommended — key stays server-side)</span></label>
+      <label for="set-url" class="set-label">Cloudflare Worker URL <span>(recommended — key stays server-side)</span></label>
       <input id="set-url" class="set-input" type="text" placeholder="https://oilgas-brain.&lt;you&gt;.workers.dev" value="${esc(s.workerUrl ?? "")}" />
 
       <div class="set-or">— or, for a quick local test —</div>
 
-      <label class="set-label">Groq API key <span>(stored in this browser only)</span></label>
-      <input id="set-key" class="set-input" type="password" placeholder="gsk_…" value="${esc(s.groqKey ?? "")}" />
+      <label for="set-key" class="set-label">Groq API key <span>(stored in this browser only)</span></label>
+      <input id="set-key" class="set-input" type="password" placeholder="${s.groqKey ? "••••••••••  (saved — leave blank to keep)" : "gsk_…"}" value="" />
       <p class="settings-note dim">Note: a deployed Worker is the robust path — calling Groq directly from the browser may be blocked by CORS.</p>
 
       <div class="settings-actions">
@@ -417,7 +443,8 @@ function openSettings(): void {
   $("#set-save").addEventListener("click", () => {
     const url = ($("#set-url") as HTMLInputElement).value.trim();
     const key = ($("#set-key") as HTMLInputElement).value.trim();
-    saveSettings({ workerUrl: url || undefined, groqKey: url ? undefined : key || undefined });
+    const keepKey = !key && !url && Boolean(s.groqKey);
+    saveSettings({ workerUrl: url || undefined, groqKey: url ? undefined : (key || (keepKey ? s.groqKey : undefined)) });
     llm = buildLLM();
     updateStatus();
     close();

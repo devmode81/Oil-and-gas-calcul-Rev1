@@ -1,5 +1,5 @@
 /* ============================================================
-   DATUM — Field Instrument
+   UpstreamCalc — Field Instrument
    Dark technical panel · blueprint grid · amber accent
    ============================================================ */
 
@@ -110,6 +110,11 @@ body::before {
   animation: pulse 2.6s var(--ease) infinite;
 }
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (max-width: 520px) {
+  .brand-name { font-size: 15px; letter-spacing: 0.18em; }
+  .brand-sub { font-size: 9.5px; }
+  .status { font-size: 10px; }
+}
 
 /* ---------- stage ---------- */
 .stage {
