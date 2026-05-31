@@ -7,13 +7,17 @@ type MinimalFetch = (url: string, init?: {
   body?: string;
 }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
-/** Groq chat-completions client for gemma2-9b-it. */
+/** Groq chat-completions client. Default model: llama-3.1-8b-instant
+ *  (gemma2-9b-it was decommissioned by Groq). */
 export class GroqClient implements LLMClient {
   constructor(
     private apiKey: string,
-    private model = "gemma2-9b-it",
+    private model = "llama-3.1-8b-instant",
+    // Wrap in an arrow so the native fetch is always invoked with the global
+    // `this` binding — calling `globalThis.fetch` as a stored property throws
+    // "Illegal invocation" in browsers (works unbound in Node, not the DOM).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    private fetchImpl: MinimalFetch = (globalThis as any).fetch,
+    private fetchImpl: MinimalFetch = (url, init) => (globalThis as any).fetch(url, init),
   ) {}
   async complete(prompt: string): Promise<string> {
     const res = await this.fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
