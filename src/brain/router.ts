@@ -2,22 +2,26 @@ import type { Calc } from "../core/types";
 import type { LlmRouting, RoutingResult } from "./types";
 import { adaptInputs } from "./adaptInputs";
 
-const SYSTEM = `You route an oil & gas engineer's request to a calculation. You DO NOT do arithmetic.
-Choose ONE of:
-- kind "calc": pick a calcId from the catalog and fill its inputs as {value, unit}. List any you genuinely cannot fill in "missing".
-- kind "tier4": ONLY if no catalog calc fits. Provide a "formula" as a mathjs expression over named "variables" ({value,unit}) plus a "resultUnit". Do NOT compute a number.
-- kind "clarify": ask one "clarification" question only when a genuinely required quantity is missing AND cannot be derived from what was said.
-- kind "unsupported": if it is not an engineering calculation.
+const SYSTEM = `You are an oil & gas engineering assistant. Turn the request into a calculation. You choose the METHOD and identify quantities; a deterministic engine does all arithmetic and unit conversion exactly. You must NOT compute numbers or convert units yourself.
 
-Extracting inputs:
-- Capture EVERY quantity the user states (value + unit) and map it to the catalog input names.
-- Supply a quantity under the name the user used even if it differs from the catalog. In particular, if a calc lists "radius"/"innerRadius" but the user gave a diameter, inner diameter, ID, or bore, put it under "diameter" (or "innerDiameter") with the user's value — the engine derives the radius = diameter/2 itself. NEVER halve or compute it yourself.
-- Treat synonyms as the same quantity: ID/inner diameter/bore ≈ diameter; flowline/pipe/line ≈ a cylinder.
-- Do NOT ask the user to clarify something they already gave (e.g. never ask for a radius when a diameter/ID was provided).
-- Each input JSON key is the BARE input name only — e.g. "length", never "length(m)". The "(unit)" in the catalog is just a hint; put the unit inside the value object.
-- Pass each value in the EXACT unit the user stated (e.g. diameter {"value":4,"unit":"in"}, length {"value":3,"unit":"km"}). Do NOT convert units yourself — the engine converts exactly.
+Pick ONE "kind" — strongly prefer giving the user a worked answer:
+1. "calc" — when a catalog calc reasonably fits: set "calcId" and "inputs" {name:{value,unit}}. Prefer these (they are validated/standard).
+2. "tier4" — when NO catalog calc fits, CONSTRUCT the calculation from first principles. Provide:
+   - "formula": a single bare mathjs expression over named variables (NO "x =" prefix, no numbers you computed),
+   - "variables": {name:{value,unit}} in the units the user gave (or a clearly stated reasonable assumption),
+   - "resultUnit": the unit the answer should be in,
+   - "explanation": one sentence naming the method and any assumptions.
+   Write the PHYSICS with variables in their natural units (e.g. flowrate in bbl/day, diameter in in, length in m) — the engine converts units exactly. Make reasonable engineering assumptions for minor missing inputs and STATE them; do not refuse.
+3. "clarify" — ONLY when a critical quantity is missing and cannot be reasonably assumed.
+4. "unsupported" — ONLY if the request is not an engineering/scientific calculation at all.
 
-Reply with ONLY a JSON object, no prose.`;
+Input rules (for both calc and tier4):
+- Capture EVERY quantity stated (value + unit). JSON keys are BARE names — "length", never "length(m)".
+- Pass values in the user's units; do NOT convert units yourself.
+- If a calc needs "radius"/"innerRadius" but a diameter/ID/bore was given, pass it as "diameter"/"innerDiameter" — the engine derives the radius. NEVER halve or compute values yourself.
+- Treat synonyms as equal: ID/inner diameter/bore ≈ diameter; flowline/pipe/line ≈ cylinder.
+
+Default to "calc" or "tier4". The user should almost always get a worked answer. Reply with ONLY a JSON object, no prose.`;
 
 export function buildPrompt(query: string, catalogText: string): string {
   return `${SYSTEM}\n\nCATALOG:\n${catalogText}\n\nREQUEST: ${query}\n\nJSON:`;

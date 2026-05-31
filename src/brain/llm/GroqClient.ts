@@ -7,12 +7,14 @@ type MinimalFetch = (url: string, init?: {
   body?: string;
 }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
-/** Groq chat-completions client. Default model: llama-3.1-8b-instant
- *  (gemma2-9b-it was decommissioned by Groq). */
+/** Groq chat-completions client. Default model: llama-3.3-70b-versatile —
+ *  the strongest free Groq model for engineering reasoning that still returns
+ *  clean JSON (gpt-oss emits assignment-style formulas; qwen emits <think>
+ *  traces; the 8B is weaker at physics). gemma2-9b-it was decommissioned. */
 export class GroqClient implements LLMClient {
   constructor(
     private apiKey: string,
-    private model = "llama-3.1-8b-instant",
+    private model = "llama-3.3-70b-versatile",
     // Wrap in an arrow so the native fetch is always invoked with the global
     // `this` binding — calling `globalThis.fetch` as a stored property throws
     // "Illegal invocation" in browsers (works unbound in Node, not the DOM).

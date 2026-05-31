@@ -20,10 +20,49 @@ describe("evaluateTier4", () => {
     ).toThrow();
   });
 
-  it("rejects assignments", () => {
+  it("rejects an embedded assignment", () => {
     expect(() =>
-      evaluateTier4({ kind: "tier4", formula: "x = 5", variables: {}, resultUnit: "" }),
+      evaluateTier4({ kind: "tier4", formula: "5; y = 9", variables: {}, resultUnit: "" }),
     ).toThrow();
+  });
+
+  it("strips a leading 'name =' result prefix and evaluates the expression", () => {
+    const res = evaluateTier4({
+      kind: "tier4",
+      formula: "t = a + b",
+      variables: { a: { value: 2, unit: "" }, b: { value: 3, unit: "" } },
+      resultUnit: "",
+    });
+    expect(res.result.value).toBeCloseTo(5, 6);
+  });
+
+  it("is UNIT-AWARE: converts SI variable units exactly (transit time)", () => {
+    const res = evaluateTier4({
+      kind: "tier4",
+      formula: "length / (flowrate / (pi * (diameter/2)^2))",
+      variables: {
+        length: { value: 300, unit: "m" },
+        flowrate: { value: 0.01, unit: "m^3/s" },
+        diameter: { value: 0.1, unit: "m" },
+      },
+      resultUnit: "s",
+    });
+    expect(res.result.unit).toBe("s");
+    expect(res.result.value).toBeCloseTo(235.6, 1);
+  });
+
+  it("is UNIT-AWARE with oilfield units (bbl/day, in -> s)", () => {
+    const res = evaluateTier4({
+      kind: "tier4",
+      formula: "length / (flowrate / (pi * (diameter/2)^2))",
+      variables: {
+        length: { value: 300, unit: "m" },
+        flowrate: { value: 1620, unit: "bbl/day" },
+        diameter: { value: 4, unit: "in" },
+      },
+      resultUnit: "s",
+    });
+    expect(res.result.value).toBeCloseTo(816, 0);
   });
 
   it("rejects evaluate() as a formula symbol (sandbox escape attempt)", () => {
