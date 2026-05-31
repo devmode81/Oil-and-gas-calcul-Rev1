@@ -14,6 +14,19 @@ describe("evaluateTier4", () => {
     expect(res.flags.some((f) => /verify/i.test(f.message))).toBe(true);
   });
 
+  it("falls back to an SI-magnitude estimate (with a flag) when dimensions don't match", () => {
+    // sqrt(a) with a in metres gives m^0.5, which cannot convert to m/s.
+    const res = evaluateTier4({
+      kind: "tier4",
+      formula: "sqrt(a)",
+      variables: { a: { value: 4, unit: "m" } },
+      resultUnit: "m/s",
+    });
+    expect(res.result.value).toBeCloseTo(2, 6); // sqrt(4) in SI magnitude
+    expect(res.result.unit).toBe("m/s");
+    expect(res.flags.some((f) => /dimension/i.test(f.message))).toBe(true);
+  });
+
   it("rejects an unsafe formula referencing unknown symbols", () => {
     expect(() =>
       evaluateTier4({ kind: "tier4", formula: "process.exit(1)", variables: {}, resultUnit: "" }),
