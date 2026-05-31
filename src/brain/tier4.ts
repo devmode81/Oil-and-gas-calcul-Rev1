@@ -1,6 +1,7 @@
 import { create, all, type MathJsInstance } from "mathjs";
 import type { CalcResult } from "../core/types";
 import type { RoutingResult } from "./types";
+import { SAFE_MATH_SYMBOLS } from "./parse/safeMath";
 
 // NOTE: Same approach as deterministicParser — we disable import/createUnit but NOT
 // evaluate/parse, since we need those. The symbol-traversal guard below rejects
@@ -29,10 +30,16 @@ export function evaluateTier4(routing: Tier4): CalcResult {
     }
     if (n.type === "SymbolNode") {
       const name: string = n.name;
-      // allow if it's a provided variable or a known math symbol (pi, e, sqrt, sin, ...)
-      const isMath = (m as any)[name] !== undefined;
-      if (!allowed.has(name) && !isMath) {
+      // allow only provided variables or explicitly allowlisted math symbols
+      if (!allowed.has(name) && !SAFE_MATH_SYMBOLS.has(name)) {
         throw new Error(`unknown symbol in formula: ${name}`);
+      }
+    }
+    if (n.type === "FunctionNode") {
+      // n.fn is a SymbolNode for named calls; n.fn.name is the function name
+      const fnName: string = n.fn?.name ?? n.name ?? "";
+      if (!SAFE_MATH_SYMBOLS.has(fnName)) {
+        throw new Error(`disallowed function call in formula: ${fnName}`);
       }
     }
   });

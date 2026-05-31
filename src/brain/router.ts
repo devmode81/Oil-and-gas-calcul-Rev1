@@ -30,7 +30,7 @@ export function parseResponse(raw: string): LlmRouting {
 
 export function validate(routing: LlmRouting, registry: Record<string, Calc>): RoutingResult {
   if (routing.kind === "clarify") {
-    return { kind: "clarify", question: routing.clarification ?? "Could you clarify the request?", missing: routing.missing };
+    return { kind: "clarify", question: routing.clarification ?? "Could you clarify the request?", calcId: routing.calcId, missing: routing.missing };
   }
   if (routing.kind === "unsupported") {
     return { kind: "unsupported", message: routing.explanation ?? "That doesn't look like a supported calculation." };

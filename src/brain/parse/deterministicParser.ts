@@ -3,6 +3,7 @@ import { convert } from "../../units/convert";
 import { cylinderVolume } from "../../calcs/geometry/cylinderVolume";
 import type { BrainResult } from "../types";
 import type { CalcResult } from "../../core/types";
+import { SAFE_MATH_SYMBOLS } from "./safeMath";
 
 // A locked-down mathjs instance for evaluating bare arithmetic safely.
 // NOTE: The plan overrides evaluate/parse on the locked instance, but that prevents
@@ -70,6 +71,21 @@ export function parse(query: string): BrainResult | null {
   // 3. Safe bare math expression (only if it looks like math: digits + operators, no letters except known fns)
   if (/^[-+*/^().,\s\d]*(?:sqrt|sin|cos|tan|log|ln|pi|e|abs|exp)?[-+*/^().,\s\d a-z]*$/i.test(q) && /\d/.test(q) && /[-+*/^]|sqrt|sin|cos|tan|log/.test(q)) {
     try {
+      // Defense-in-depth: traverse AST before evaluating to reject any
+      // symbol or function call not on the explicit allowlist.
+      const ast = mathSafe.parse(q);
+      let safe = true;
+      ast.traverse((n: any) => {
+        if (n.type === "AssignmentNode" || n.type === "FunctionAssignmentNode") {
+          safe = false;
+        } else if (n.type === "SymbolNode" && !SAFE_MATH_SYMBOLS.has(n.name)) {
+          safe = false;
+        } else if (n.type === "FunctionNode") {
+          const fnName: string = n.fn?.name ?? n.name ?? "";
+          if (!SAFE_MATH_SYMBOLS.has(fnName)) safe = false;
+        }
+      });
+      if (!safe) return null;
       const val = mathSafe.evaluate(q);
       if (typeof val === "number" && isFinite(val)) {
         return resultBR({

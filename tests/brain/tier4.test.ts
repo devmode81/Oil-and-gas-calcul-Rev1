@@ -25,4 +25,26 @@ describe("evaluateTier4", () => {
       evaluateTier4({ kind: "tier4", formula: "x = 5", variables: {}, resultUnit: "" }),
     ).toThrow();
   });
+
+  it("rejects evaluate() as a formula symbol (sandbox escape attempt)", () => {
+    expect(() =>
+      evaluateTier4({ kind: "tier4", formula: 'evaluate("x=5")', variables: {}, resultUnit: "" }),
+    ).toThrow();
+  });
+
+  it("rejects parse() as a formula symbol (sandbox escape attempt)", () => {
+    expect(() =>
+      evaluateTier4({ kind: "tier4", formula: 'parse("1")', variables: {}, resultUnit: "" }),
+    ).toThrow();
+  });
+
+  it("allows allowlisted function sqrt() with a variable", () => {
+    const res = evaluateTier4({
+      kind: "tier4",
+      formula: "sqrt(a)",
+      variables: { a: { value: 16, unit: "" } },
+      resultUnit: "",
+    });
+    expect(res.result.value).toBeCloseTo(4, 6);
+  });
 });
