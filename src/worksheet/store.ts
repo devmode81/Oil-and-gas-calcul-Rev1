@@ -1,5 +1,11 @@
 import type { StoredItem } from "./types";
 
+interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
 export interface HistoryStore {
   save(item: StoredItem): void;
   list(): StoredItem[];
@@ -29,7 +35,7 @@ export class InMemoryStore implements HistoryStore {
 }
 
 export class LocalStorageStore implements HistoryStore {
-  constructor(private key = "oilgas.history", private storage: Storage = (globalThis as any).localStorage) {}
+  constructor(private key = "oilgas.history", private storage: StorageLike = (globalThis as any).localStorage) {}
   private read(): StoredItem[] {
     try {
       return JSON.parse(this.storage.getItem(this.key) ?? "[]") as StoredItem[];

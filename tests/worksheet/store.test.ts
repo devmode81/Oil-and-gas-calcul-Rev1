@@ -36,7 +36,7 @@ describe("LocalStorageStore", () => {
       clear: () => map.clear(),
       key: () => null,
       length: 0,
-    } as unknown as Storage;
+    };
     const s = new LocalStorageStore("test.key", storage);
     s.save(item("a", 1));
     s.save(item("b", 2));
