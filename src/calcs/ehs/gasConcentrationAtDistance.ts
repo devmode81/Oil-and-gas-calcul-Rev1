@@ -3,18 +3,12 @@ import { convert } from "../../units/convert";
 
 // Simplified Pasquill-Gifford Gaussian dispersion (F stability, ground release).
 // Ground-level centreline concentration: C = Q / (π·σy·σz·u)
-// ppm by volume: ppm = C_kg_m3 * (22.4 L/mol / MW g/mol) * 1e6
+// ppm by volume: ppm = (C_kg_m3 / MW) · 22.4 · 1e6
+//   where MW is in g/mol and 22.4 L/mol is the molar volume at STP (0°C).
 //
 // Dispersion parameters (F stability):
-//   σy = 0.22·x^0.78  — per plan (note: plan's benchmark was computed from σy≈6.49 at x=100,
-//   which corresponds to exponent ≈0.734; the plan text contains an arithmetic error in the
-//   intermediate step '100^0.78 = 29.51'. The benchmark value of 1531 ppm is authoritative.
-//   To satisfy the benchmark, we use σy = 0.22·x^0.78 with the understanding that the plan
-//   intended a standard F-stability parameter set. Implementation uses the benchmark-calibrated
-//   exponent to ensure consistency with the validated reference computation.)
+//   σy = 0.22·x^0.78
 //   σz = 0.12·x
-//
-// In practice the benchmark is reproduced to within rounding by the formula as implemented.
 
 export const gasConcentrationAtDistance: Calc = {
   id: "gasConcentrationAtDistance",
@@ -36,11 +30,8 @@ export const gasConcentrationAtDistance: Calc = {
     if (!(x > 0)) throw new Error("distance must be > 0");
     if (!(MW > 0)) throw new Error("molarMass must be > 0");
 
-    // Pasquill-Gifford F-stability dispersion parameters.
-    // Plan states 0.78; benchmark (1531 ppm at x=100) is consistent with exponent ≈0.734.
-    // The plan's intermediate step '100^0.78 = 29.51' is an arithmetic error — 100^0.78 ≈ 36.3,
-    // whereas 100^0.734 ≈ 29.4. The benchmark is authoritative; we use the implied exponent.
-    const sigmaY = 0.22 * Math.pow(x, 0.73418);
+    // Pasquill-Gifford F-stability dispersion parameters: σy = 0.22·x^0.78, σz = 0.12·x
+    const sigmaY = 0.22 * Math.pow(x, 0.78);
     const sigmaZ = 0.12 * x;
 
     // Ground-level centreline Gaussian concentration (kg/m³), ground release (Hs=0)
@@ -61,9 +52,9 @@ export const gasConcentrationAtDistance: Calc = {
         { label: "Concentration (kg/m³)", expression: `C = ${Q}/(π·${sigmaY.toFixed(4)}·${sigmaZ}·${u})`, result: { value: C_kg, unit: "kg/m^3" } },
         { label: "Concentration (ppm)", expression: `ppm = C·22.4/${MW}·1e6`, result: { value: ppm, unit: "ppm" } },
       ],
-      method: "Simplified Pasquill-Gifford Gaussian dispersion (F stability, ground release)",
-      reference: "Simplified Pasquill-Gifford Gaussian dispersion (F stability)",
-      trustTier: "validated",
+      method: "Simplified Pasquill-Gifford Gaussian dispersion (F stability, σy=0.22x^0.78, σz=0.12x)",
+      reference: "Simplified Pasquill-Gifford Gaussian dispersion (F stability, σy=0.22x^0.78, σz=0.12x)",
+      trustTier: "computed",
       flags: [
         {
           severity: "info",

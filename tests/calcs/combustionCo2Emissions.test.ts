@@ -20,7 +20,6 @@ describe("combustionCo2Emissions", () => {
       },
       assumptionOverrides: {
         carbonAtoms: { value: 3, unit: "" },
-        hydrogenAtoms: { value: 8, unit: "" },
         molarMassFuel: { value: 44.1, unit: "g/mol" },
       },
     });

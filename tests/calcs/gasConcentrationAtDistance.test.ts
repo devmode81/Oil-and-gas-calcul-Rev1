@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { gasConcentrationAtDistance } from "../../src/calcs/ehs/gasConcentrationAtDistance";
 
 describe("gasConcentrationAtDistance", () => {
-  it("benchmark: Q=1 kg/s, u=2 m/s, x=100 m, MW=30 → 1531 ppm", () => {
+  it("benchmark: Q=1 kg/s, u=2 m/s, x=100 m, MW=30 → ~1240 ppm", () => {
     const res = gasConcentrationAtDistance.run({
       inputs: {
         releaseRate: { value: 1, unit: "kg/s" },
@@ -12,8 +12,9 @@ describe("gasConcentrationAtDistance", () => {
       },
     });
     expect(res.result.unit).toBe("ppm");
-    expect(res.result.value).toBeCloseTo(1531, 0);
-    expect(res.trustTier).toBe("validated");
+    // σy=0.22·100^0.78=7.988; σz=12; C=1/(π·7.988·12·2)=1.6605e-3 kg/m³; ppm=(1.6605e-3/30)·22.4·1e6≈1239.7
+    expect(res.result.value).toBeCloseTo(1240, 0);
+    expect(res.trustTier).toBe("computed");
     expect(res.reference).toContain("Pasquill-Gifford");
     // Should include info flag about screening estimate
     expect(res.flags.length).toBeGreaterThanOrEqual(1);
@@ -30,7 +31,7 @@ describe("gasConcentrationAtDistance", () => {
         molarMass: { value: 30, unit: "g/mol" },
       },
     });
-    expect(res.result.value).toBeCloseTo(1531, 0);
+    expect(res.result.value).toBeCloseTo(1240, 0);
   });
 
   it("non-SI: distance in ft → 100 m gives same result", () => {
@@ -43,7 +44,7 @@ describe("gasConcentrationAtDistance", () => {
         molarMass: { value: 30, unit: "g/mol" },
       },
     });
-    expect(res.result.value).toBeCloseTo(1531, 0);
+    expect(res.result.value).toBeCloseTo(1240, 0);
   });
 
   it("concentration decreases with distance", () => {

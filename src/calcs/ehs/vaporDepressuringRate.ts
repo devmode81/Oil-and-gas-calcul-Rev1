@@ -60,7 +60,13 @@ export const vaporDepressuringRate: Calc = {
       method: "Choked-flow orifice (API 521 blowdown)",
       reference: "API 521 blowdown / choked-flow orifice",
       trustTier: "validated",
-      flags: [],
+      flags: [
+        {
+          severity: "info",
+          message: "Assumes choked flow and single-phase vapour; verify P/P_atm exceeds the critical pressure ratio before use.",
+          reference: "API 521",
+        },
+      ],
     };
   },
 };
