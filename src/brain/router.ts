@@ -1,0 +1,53 @@
+import type { Calc } from "../core/types";
+import type { LlmRouting, RoutingResult } from "./types";
+
+const SYSTEM = `You route an oil & gas engineer's request to a calculation. You DO NOT do arithmetic.
+Choose ONE of:
+- kind "calc": pick a calcId from the catalog and fill its inputs as {value, unit}. List any you cannot fill in "missing".
+- kind "tier4": ONLY if no catalog calc fits. Provide a "formula" as a mathjs expression over named "variables" ({value,unit}) plus a "resultUnit". Do NOT compute a number.
+- kind "clarify": ask one "clarification" question if the request is ambiguous or under-specified.
+- kind "unsupported": if it is not an engineering calculation.
+Reply with ONLY a JSON object, no prose.`;
+
+export function buildPrompt(query: string, catalogText: string): string {
+  return `${SYSTEM}\n\nCATALOG:\n${catalogText}\n\nREQUEST: ${query}\n\nJSON:`;
+}
+
+export function parseResponse(raw: string): LlmRouting {
+  const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fence ? fence[1] : raw;
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  if (start === -1 || end === -1 || end < start) return { kind: "unsupported" };
+  try {
+    const obj = JSON.parse(candidate.slice(start, end + 1));
+    if (!obj || typeof obj.kind !== "string") return { kind: "unsupported" };
+    return obj as LlmRouting;
+  } catch {
+    return { kind: "unsupported" };
+  }
+}
+
+export function validate(routing: LlmRouting, registry: Record<string, Calc>): RoutingResult {
+  if (routing.kind === "clarify") {
+    return { kind: "clarify", question: routing.clarification ?? "Could you clarify the request?", calcId: routing.calcId, missing: routing.missing };
+  }
+  if (routing.kind === "unsupported") {
+    return { kind: "unsupported", message: routing.explanation ?? "That doesn't look like a supported calculation." };
+  }
+  if (routing.kind === "tier4") {
+    if (!routing.formula || !routing.variables) {
+      return { kind: "unsupported", message: "Could not construct a formula for that request." };
+    }
+    return { kind: "tier4", formula: routing.formula, variables: routing.variables, resultUnit: routing.resultUnit ?? "", explanation: routing.explanation };
+  }
+  // kind === "calc"
+  const calc = routing.calcId ? registry[routing.calcId] : undefined;
+  if (!calc) return { kind: "unsupported", message: `Unknown calculation: ${routing.calcId ?? "(none)"}.` };
+  const provided = routing.inputs ?? {};
+  const missing = calc.requiredInputs.map((i) => i.name).filter((n) => !(n in provided));
+  if (missing.length > 0) {
+    return { kind: "clarify", question: `I need: ${missing.join(", ")} to run ${calc.name}.`, calcId: calc.id, missing };
+  }
+  return { kind: "calc", calcId: calc.id, inputs: provided };
+}

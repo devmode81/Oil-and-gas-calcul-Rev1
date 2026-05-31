@@ -1,0 +1,6 @@
+name = "oilgas-brain"
+main = "index.ts"
+compatibility_date = "2024-11-01"
+
+[ai]
+binding = "AI"
