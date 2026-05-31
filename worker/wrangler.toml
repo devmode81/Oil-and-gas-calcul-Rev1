@@ -1,4 +1,4 @@
-name = "oilgas-brain"
+name = "upstreamcalc-brain"
 main = "index.ts"
 compatibility_date = "2024-11-01"
 

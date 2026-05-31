@@ -17,7 +17,7 @@ interface AssistantSettings {
   workerUrl?: string;
   groqKey?: string;
 }
-const SETTINGS_KEY = "datum.assistant";
+const SETTINGS_KEY = "upstreamcalc.assistant";
 function loadSettings(): AssistantSettings {
   try {
     return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
@@ -71,7 +71,7 @@ function assistantOnline(): boolean {
   return Boolean(s.workerUrl || s.groqKey);
 }
 
-const store = new LocalStorageStore("datum.history");
+const store = new LocalStorageStore("upstreamcalc.history");
 
 /* ---------- helpers ---------- */
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -215,7 +215,7 @@ async function runQuery(q: string): Promise<void> {
       renderMessage(
         assistantOnline()
           ? `<b>The assistant is busy right now.</b> The free-tier model rate-limited this request — try again in a moment, or pick a calculation from the palette below.`
-          : `<b>The assistant isn't connected yet.</b> Click <b>“connect assistant”</b> in the top-right to point DATUM at your Cloudflare Worker (or paste a Groq key). Unit conversions, geometry and arithmetic work now — and all <b>69 calculations</b> are in the palette below.`,
+          : `<b>The assistant isn't connected yet.</b> Click <b>“connect assistant”</b> in the top-right to point UpstreamCalc at your Cloudflare Worker (or paste a Groq key). Unit conversions, geometry and arithmetic work now — and all <b>69 calculations</b> are in the palette below.`,
       );
       break;
   }

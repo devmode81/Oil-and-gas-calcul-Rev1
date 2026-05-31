@@ -1,4 +1,4 @@
-# DATUM — Field Instrument (web UI)
+# UpstreamCalc — Field Instrument (web UI)
 
 The browser UI for the oil & gas calc engine. A keyboard-first command bar over the
 deterministic core + brain + worksheet, with a "show your work" result card, a searchable
