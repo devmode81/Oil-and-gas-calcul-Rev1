@@ -48,6 +48,33 @@ describe("controlValveCvGas", () => {
     expect(res.result.value).toBeCloseTo(22.53, 1);
   });
 
+  it("adds an info flag when flowrate is given in a non-scfh unit", () => {
+    const res = controlValveCvGas.run({
+      inputs: {
+        flowrate: { value: 100000, unit: "m^3/h" },
+        gasSG: { value: 0.65, unit: "" },
+        temperature: { value: 520, unit: "rankine" },
+        inletPressure: { value: 100, unit: "psi" },
+        outletPressure: { value: 80, unit: "psi" },
+      },
+    });
+    const flag = res.flags.find((f) => f.severity === "info" && /scfh/i.test(f.message));
+    expect(flag).toBeDefined();
+  });
+
+  it("does not flag when flowrate is given in scfh (or unitless)", () => {
+    const scfh = controlValveCvGas.run({
+      inputs: {
+        flowrate: { value: 100000, unit: "scfh" },
+        gasSG: { value: 0.65, unit: "" },
+        temperature: { value: 520, unit: "rankine" },
+        inletPressure: { value: 100, unit: "psi" },
+        outletPressure: { value: 80, unit: "psi" },
+      },
+    });
+    expect(scfh.flags.length).toBe(0);
+  });
+
   it("throws on negative flowrate", () => {
     expect(() =>
       controlValveCvGas.run({

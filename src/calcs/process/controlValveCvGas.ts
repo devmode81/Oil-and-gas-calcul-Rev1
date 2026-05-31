@@ -1,4 +1,4 @@
-import type { Calc, CalcInput, CalcResult } from "../../core/types";
+import type { Calc, CalcInput, CalcResult, SanityFlag } from "../../core/types";
 import { convert } from "../../units/convert";
 
 export const controlValveCvGas: Calc = {
@@ -12,8 +12,20 @@ export const controlValveCvGas: Calc = {
     { name: "outletPressure", exampleUnit: "psi" },
   ],
   run(input: CalcInput): CalcResult {
-    // flowrate: scfh has no mathjs unit — take raw value; units assumed scfh
+    // flowrate: scfh has no mathjs unit — take raw value; units assumed scfh.
+    // If the caller supplied any other unit, the value is NOT converted (the
+    // formula constant 1360 is baked to scfh), so surface an info flag rather
+    // than silently producing a wrong Cv.
     const Q = input.inputs.flowrate.value;
+    const flowUnit = input.inputs.flowrate.unit;
+    const flags: SanityFlag[] = [];
+    if (flowUnit !== "scfh" && flowUnit !== "") {
+      flags.push({
+        severity: "info",
+        message: `flowrate assumed scfh; the supplied unit "${flowUnit}" was not converted (no scfh unit in the engine). Provide flowrate in scfh.`,
+        reference: "controlValveCvGas (scfh basis)",
+      });
+    }
     const G = input.inputs.gasSG.value;
     // Convert temperature to °R: convert to K then ×1.8
     const Tk = convert(input.inputs.temperature.value, input.inputs.temperature.unit, "K");
@@ -47,7 +59,7 @@ export const controlValveCvGas: Calc = {
       method: "Fisher/IEC 60534 simplified gas Cv sizing (subcritical)",
       reference: "Fisher/IEC 60534 simplified gas sizing (subcritical)",
       trustTier: "validated",
-      flags: [],
+      flags,
     };
   },
 };
