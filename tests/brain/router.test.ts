@@ -21,6 +21,13 @@ describe("router", () => {
     expect(parseResponse("not json at all").kind).toBe("unsupported");
   });
 
+  it("parseResponse extracts the FIRST JSON object when prose + multiple objects present", () => {
+    const raw = `sure: {"kind":"calc","calcId":"x"} or maybe {"kind":"unsupported"}`;
+    const r = parseResponse(raw);
+    expect(r.kind).toBe("calc");
+    expect(r.calcId).toBe("x");
+  });
+
   it("validate accepts a known calc with complete inputs", () => {
     const v = validate(
       { kind: "calc", calcId: "cylinderVolume", inputs: { radius: { value: 3, unit: "m" }, length: { value: 100, unit: "m" } } },

@@ -42,7 +42,16 @@ export class LocalStorageStore implements HistoryStore {
   ) {}
   private read(): StoredItem[] {
     try {
-      return JSON.parse(this.storage.getItem(this.key) ?? "[]") as StoredItem[];
+      const parsed = JSON.parse(this.storage.getItem(this.key) ?? "[]");
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (i): i is StoredItem =>
+          i !== null &&
+          typeof i === "object" &&
+          typeof i.id === "string" &&
+          typeof i.title === "string" &&
+          typeof i.createdAt === "number",
+      );
     } catch {
       return [];
     }

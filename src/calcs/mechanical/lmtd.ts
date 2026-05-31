@@ -21,6 +21,8 @@ export const lmtd: Calc = {
     const dT1 = hotIn - coldOut;
     const dT2 = hotOut - coldIn;
 
+    if (!(dT1 > 0) || !(dT2 > 0)) throw new Error("Infeasible temperature cross: ΔT1 and ΔT2 must both be > 0");
+
     let lmtdVal: number;
     if (Math.abs(dT1 - dT2) < 1e-10) {
       lmtdVal = dT1;

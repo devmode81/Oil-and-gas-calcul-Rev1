@@ -19,6 +19,9 @@ export const transitTime: Calc = {
     const Q = convert(input.inputs.flowrate.value, input.inputs.flowrate.unit, "m^3/s");
     const D = convert(input.inputs.diameter.value, input.inputs.diameter.unit, "m");
     const L = convert(input.inputs.distance.value, input.inputs.distance.unit, "m");
+    if (!(Q > 0)) throw new Error("flowrate must be > 0");
+    if (!(D > 0)) throw new Error("diameter must be > 0");
+    if (!(L > 0)) throw new Error("distance must be > 0");
     const A = (Math.PI * D * D) / 4;
     const v = Q / A;
     const t = L / v;

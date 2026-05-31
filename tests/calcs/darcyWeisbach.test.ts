@@ -30,4 +30,12 @@ describe("pressureDrop", () => {
   it("throws a 'not yet implemented' error for Hazen-Williams", () => {
     expect(() => pressureDrop.run({ inputs: baseInputs, method: "Hazen-Williams" })).toThrow(/not yet implemented/);
   });
+
+  it("throws when diameter is 0", () => {
+    expect(() =>
+      pressureDrop.run({
+        inputs: { ...baseInputs, diameter: { value: 0, unit: "m" } },
+      }),
+    ).toThrow();
+  });
 });

@@ -64,6 +64,21 @@ describe("pipelinePressureDrop", () => {
     ).toThrow();
   });
 
+  it("throws on negative frictionFactor", () => {
+    expect(() =>
+      pipelinePressureDrop.run({
+        inputs: {
+          frictionFactor: { value: -0.01, unit: "" },
+          length: { value: 100, unit: "m" },
+          diameter: { value: 0.1, unit: "m" },
+          density: { value: 800, unit: "kg/m^3" },
+          velocity: { value: 2, unit: "m/s" },
+          elevationChange: { value: 0, unit: "m" },
+        },
+      }),
+    ).toThrow();
+  });
+
   it("throws on non-positive density", () => {
     expect(() =>
       pipelinePressureDrop.run({

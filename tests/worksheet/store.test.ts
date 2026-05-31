@@ -26,6 +26,19 @@ describe("InMemoryStore", () => {
   });
 });
 
+function makeStorage(initial?: string) {
+  const map = new Map<string, string>();
+  if (initial !== undefined) map.set("test.key", initial);
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+    clear: () => map.clear(),
+    key: () => null,
+    length: 0,
+  };
+}
+
 describe("LocalStorageStore", () => {
   it("persists through a Storage-like backend", () => {
     const map = new Map<string, string>();
@@ -60,5 +73,15 @@ describe("LocalStorageStore", () => {
     s.save(item("b", 2));
     s.save(item("c", 3));
     expect(s.list().map((i) => i.id)).toEqual(["c", "b"]);
+  });
+
+  it("returns [] and does not throw when storage contains a non-array JSON value", () => {
+    const s = new LocalStorageStore("test.key", makeStorage('{"not":"an array"}'));
+    expect(s.list()).toEqual([]);
+  });
+
+  it("returns [] and does not throw when storage contains garbage", () => {
+    const s = new LocalStorageStore("test.key", makeStorage("garbage"));
+    expect(s.list()).toEqual([]);
   });
 });

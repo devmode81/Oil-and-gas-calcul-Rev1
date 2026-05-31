@@ -17,6 +17,18 @@ describe("barlowWallThickness", () => {
     expect(res.reference).toContain("Barlow");
   });
 
+  it("throws when allowableStress is 0", () => {
+    expect(() =>
+      barlowWallThickness.run({
+        inputs: {
+          pressure: { value: 1000, unit: "psi" },
+          outsideDiameter: { value: 10, unit: "inch" },
+          allowableStress: { value: 0, unit: "psi" },
+        },
+      }),
+    ).toThrow();
+  });
+
   it("applies a non-default joint factor E=0.85", () => {
     const res = barlowWallThickness.run({
       inputs: { pressure:{value:1000,unit:"psi"}, outsideDiameter:{value:10,unit:"inch"}, allowableStress:{value:20000,unit:"psi"} },

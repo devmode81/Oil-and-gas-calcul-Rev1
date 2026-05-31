@@ -15,6 +15,9 @@ export const reynolds: Calc = {
     const v = convert(input.inputs.velocity.value, input.inputs.velocity.unit, "m/s");
     const D = convert(input.inputs.diameter.value, input.inputs.diameter.unit, "m");
     const mu = convert(input.inputs.viscosity.value, input.inputs.viscosity.unit, "Pa s");
+    if (!(rho > 0)) throw new Error("density must be > 0");
+    if (!(D > 0)) throw new Error("diameter must be > 0");
+    if (!(mu > 0)) throw new Error("viscosity must be > 0");
     const Re = (rho * v * D) / mu;
     return {
       result: { value: Re, unit: "" },

@@ -27,6 +27,9 @@ export const pressureDrop: Calc = {
     const D = convert(input.inputs.diameter.value, input.inputs.diameter.unit, "m");
     const rho = convert(input.inputs.density.value, input.inputs.density.unit, "kg/m^3");
     const v = convert(input.inputs.velocity.value, input.inputs.velocity.unit, "m/s");
+    if (!(D > 0)) throw new Error("diameter must be > 0");
+    if (!(rho > 0)) throw new Error("density must be > 0");
+    if (!(f >= 0)) throw new Error("frictionFactor must be >= 0");
     const dP = f * (L / D) * ((rho * v * v) / 2);
     return {
       result: { value: dP, unit: "Pa" },

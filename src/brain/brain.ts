@@ -4,7 +4,6 @@ import { buildCatalog, catalogToPrompt } from "./catalog";
 import { buildPrompt, parseResponse, validate } from "./router";
 import { evaluateTier4 } from "./tier4";
 import type { LLMClient } from "./llm/LLMClient";
-import { LlmUnavailableError } from "./llm/LLMClient";
 import type { BrainResult } from "./types";
 
 const CATALOG_TEXT = catalogToPrompt(buildCatalog(CALC_REGISTRY));
@@ -18,18 +17,19 @@ export async function ask(query: string, llm: LLMClient): Promise<BrainResult> {
   let raw: string;
   try {
     raw = await llm.complete(buildPrompt(query, CATALOG_TEXT));
-  } catch (e) {
-    if (e instanceof LlmUnavailableError) {
-      return { kind: "degraded", message: "The assistant is busy. Pick a calculation and enter values directly." };
-    }
-    throw e;
+  } catch {
+    return { kind: "degraded", message: "The assistant is busy. Pick a calculation and enter values directly." };
   }
 
   const routing = validate(parseResponse(raw), CALC_REGISTRY);
   switch (routing.kind) {
     case "calc": {
-      const result = CALC_REGISTRY[routing.calcId].run({ inputs: routing.inputs });
-      return { kind: "result", result, source: "calc" };
+      try {
+        const result = CALC_REGISTRY[routing.calcId].run({ inputs: routing.inputs });
+        return { kind: "result", result, source: "calc" };
+      } catch {
+        return { kind: "unsupported", message: "That calculation could not run with those inputs." };
+      }
     }
     case "tier4":
       try {

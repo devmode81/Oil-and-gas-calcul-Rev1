@@ -13,7 +13,7 @@ export function goalSeek(
   if (!calc) return { ok: false, reason: "calc-error" };
   const unit = baseInputs[solveForField]?.unit ?? "";
   const tol = opts?.tol ?? 1e-7;
-  const maxIter = opts?.maxIter ?? 100;
+  const maxIter = Math.min(opts?.maxIter ?? 100, 1000);
 
   const g = (x: number): number => {
     const inputs: Record<string, Quantity> = { ...baseInputs, [solveForField]: { value: x, unit } };

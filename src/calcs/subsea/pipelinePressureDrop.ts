@@ -30,6 +30,7 @@ export const pipelinePressureDrop: Calc = {
 
     if (!(D > 0)) throw new Error("diameter must be > 0");
     if (!(rho > 0)) throw new Error("density must be > 0");
+    if (!(f >= 0)) throw new Error("frictionFactor must be >= 0");
 
     const dPf = f * (L / D) * ((rho * v * v) / 2);
     const dPelev = rho * g * dz;

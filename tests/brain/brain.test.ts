@@ -47,4 +47,10 @@ describe("ask", () => {
     const r = await ask("size a relief valve", llm);
     expect(r.kind).toBe("degraded");
   });
+
+  it("degrades gracefully when the LLM throws a plain Error", async () => {
+    const llm = new MockLLMClient([], new Error("network error"));
+    const r = await ask("size a relief valve", llm);
+    expect(r.kind).toBe("degraded");
+  });
 });

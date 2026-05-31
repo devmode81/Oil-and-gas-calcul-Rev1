@@ -13,14 +13,24 @@ export function buildPrompt(query: string, catalogText: string): string {
   return `${SYSTEM}\n\nCATALOG:\n${catalogText}\n\nREQUEST: ${query}\n\nJSON:`;
 }
 
+function firstJsonObject(text: string): string | null {
+  const start = text.indexOf("{");
+  if (start === -1) return null;
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    else if (text[i] === "}") { depth--; if (depth === 0) return text.slice(start, i + 1); }
+  }
+  return null;
+}
+
 export function parseResponse(raw: string): LlmRouting {
   const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fence ? fence[1] : raw;
-  const start = candidate.indexOf("{");
-  const end = candidate.lastIndexOf("}");
-  if (start === -1 || end === -1 || end < start) return { kind: "unsupported" };
+  const extracted = firstJsonObject(candidate);
+  if (!extracted) return { kind: "unsupported" };
   try {
-    const obj = JSON.parse(candidate.slice(start, end + 1));
+    const obj = JSON.parse(extracted);
     if (!obj || typeof obj.kind !== "string") return { kind: "unsupported" };
     return obj as LlmRouting;
   } catch {

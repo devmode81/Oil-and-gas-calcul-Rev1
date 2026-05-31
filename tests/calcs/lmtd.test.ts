@@ -68,6 +68,20 @@ describe("lmtd", () => {
     expect(res.result.value).toBeCloseTo(60, 5);
   });
 
+  it("throws on a temperature cross (negative ΔT)", () => {
+    // hotIn=100, hotOut=40, coldIn=50, coldOut=90 → dT1 = 100-90=10 > 0, dT2 = 40-50=-10 < 0 → throws
+    expect(() =>
+      lmtd.run({
+        inputs: {
+          hotIn: { value: 100, unit: "degC" },
+          hotOut: { value: 40, unit: "degC" },
+          coldIn: { value: 50, unit: "degC" },
+          coldOut: { value: 90, unit: "degC" },
+        },
+      }),
+    ).toThrow();
+  });
+
   it("result unit is K", () => {
     const res = lmtd.run({
       inputs: {

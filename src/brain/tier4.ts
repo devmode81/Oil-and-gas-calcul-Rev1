@@ -2,6 +2,7 @@ import { create, all, type MathJsInstance } from "mathjs";
 import type { CalcResult } from "../core/types";
 import type { RoutingResult } from "./types";
 import { SAFE_MATH_SYMBOLS } from "./parse/safeMath";
+import { toSigFigs } from "../format/sigfig";
 
 // NOTE: Same approach as deterministicParser — we disable import/createUnit but NOT
 // evaluate/parse, since we need those. The symbol-traversal guard below rejects
@@ -54,7 +55,7 @@ export function evaluateTier4(routing: Tier4): CalcResult {
     formula: routing.formula,
     inputs: Object.fromEntries(Object.entries(routing.variables)),
     assumptions: [],
-    steps: [{ label: "AI-constructed formula", expression: `${routing.formula} = ${value}`, result: { value, unit: routing.resultUnit } }],
+    steps: [{ label: "AI-constructed formula", expression: `${routing.formula} = ${toSigFigs(value, 6)}`, result: { value, unit: routing.resultUnit } }],
     method: "AI-derived (Tier 4)",
     trustTier: "ai-estimate",
     flags: [{ severity: "warn", message: "AI-derived estimate — verify the method and result before use.", reference: "Tier 4" }],

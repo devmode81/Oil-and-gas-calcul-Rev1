@@ -16,6 +16,18 @@ describe("transitTime", () => {
     expect(res.flags.length).toBe(0); // ~1.27 m/s is below the guideline
   });
 
+  it("throws when flowrate is 0", () => {
+    expect(() =>
+      transitTime.run({
+        inputs: {
+          flowrate: { value: 0, unit: "m^3/s" },
+          diameter: { value: 0.1, unit: "m" },
+          distance: { value: 300, unit: "m" },
+        },
+      }),
+    ).toThrow();
+  });
+
   it("raises a velocity sanity flag at high flow", () => {
     const res = transitTime.run({
       inputs: {

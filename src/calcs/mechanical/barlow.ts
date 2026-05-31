@@ -27,6 +27,10 @@ export const barlowWallThickness: Calc = {
     const P = convert(input.inputs.pressure.value, input.inputs.pressure.unit, "psi");
     const D = convert(input.inputs.outsideDiameter.value, input.inputs.outsideDiameter.unit, "inch");
     const S = convert(input.inputs.allowableStress.value, input.inputs.allowableStress.unit, "psi");
+    if (!(P > 0)) throw new Error("pressure must be > 0");
+    if (!(D > 0)) throw new Error("outsideDiameter must be > 0");
+    if (!(S > 0)) throw new Error("allowableStress must be > 0");
+    if (!(E > 0)) throw new Error("joint factor E must be > 0");
     const t = (P * D) / (2 * S * E);
     return {
       result: { value: t, unit: "inch" },
