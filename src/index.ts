@@ -88,6 +88,14 @@ export { cableAmpacityDerating } from "./calcs/electrical/cableAmpacityDerating"
 export { powerTriangle } from "./calcs/electrical/powerTriangle";
 export { generatorSizing } from "./calcs/electrical/generatorSizing";
 
+// Heavy process calcs (batch 8)
+export { psvVaporSizing } from "./calcs/process/psvVaporSizing";
+export { psvLiquidSizing } from "./calcs/process/psvLiquidSizing";
+export { fireCaseReliefLoad } from "./calcs/process/fireCaseReliefLoad";
+export { controlValveCvLiquid } from "./calcs/process/controlValveCvLiquid";
+export { controlValveCvGas } from "./calcs/process/controlValveCvGas";
+export { orificeMassFlow } from "./calcs/process/orificeMassFlow";
+
 // EHS / Process Safety calcs (batch 7)
 export { flareRadiationDistance } from "./calcs/ehs/flareRadiationDistance";
 export { gasConcentrationAtDistance } from "./calcs/ehs/gasConcentrationAtDistance";
@@ -162,6 +170,12 @@ import { spillContainmentVolume } from "./calcs/ehs/spillContainmentVolume";
 import { combustionCo2Emissions } from "./calcs/ehs/combustionCo2Emissions";
 import { noiseAttenuation } from "./calcs/ehs/noiseAttenuation";
 import { vaporDepressuringRate } from "./calcs/ehs/vaporDepressuringRate";
+import { psvVaporSizing } from "./calcs/process/psvVaporSizing";
+import { psvLiquidSizing } from "./calcs/process/psvLiquidSizing";
+import { fireCaseReliefLoad } from "./calcs/process/fireCaseReliefLoad";
+import { controlValveCvLiquid } from "./calcs/process/controlValveCvLiquid";
+import { controlValveCvGas } from "./calcs/process/controlValveCvGas";
+import { orificeMassFlow } from "./calcs/process/orificeMassFlow";
 import type { Calc } from "./core/types";
 
 export const CALC_REGISTRY: Record<string, Calc> = {
@@ -220,6 +234,13 @@ export const CALC_REGISTRY: Record<string, Calc> = {
   [cableAmpacityDerating.id]: cableAmpacityDerating,
   [powerTriangle.id]: powerTriangle,
   [generatorSizing.id]: generatorSizing,
+  // Heavy process
+  [psvVaporSizing.id]: psvVaporSizing,
+  [psvLiquidSizing.id]: psvLiquidSizing,
+  [fireCaseReliefLoad.id]: fireCaseReliefLoad,
+  [controlValveCvLiquid.id]: controlValveCvLiquid,
+  [controlValveCvGas.id]: controlValveCvGas,
+  [orificeMassFlow.id]: orificeMassFlow,
   // EHS
   [flareRadiationDistance.id]: flareRadiationDistance,
   [gasConcentrationAtDistance.id]: gasConcentrationAtDistance,
