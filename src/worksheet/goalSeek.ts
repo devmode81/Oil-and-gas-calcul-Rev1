@@ -17,7 +17,9 @@ export function goalSeek(
 
   const g = (x: number): number => {
     const inputs: Record<string, Quantity> = { ...baseInputs, [solveForField]: { value: x, unit } };
-    return calc.run({ inputs }).result.value - targetValue;
+    const v = calc.run({ inputs }).result.value;
+    if (!Number.isFinite(v)) throw new Error("non-finite result");
+    return v - targetValue;
   };
 
   const base = baseInputs[solveForField]?.value ?? 1;

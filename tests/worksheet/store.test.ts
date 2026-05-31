@@ -44,4 +44,21 @@ describe("LocalStorageStore", () => {
     s.remove("a");
     expect(s.get("a")).toBeUndefined();
   });
+
+  it("caps to the newest N items", () => {
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+      clear: () => map.clear(),
+      key: () => null,
+      length: 0,
+    };
+    const s = new LocalStorageStore("cap.key", storage, 2);
+    s.save(item("a", 1));
+    s.save(item("b", 2));
+    s.save(item("c", 3));
+    expect(s.list().map((i) => i.id)).toEqual(["c", "b"]);
+  });
 });

@@ -35,7 +35,11 @@ export class InMemoryStore implements HistoryStore {
 }
 
 export class LocalStorageStore implements HistoryStore {
-  constructor(private key = "oilgas.history", private storage: StorageLike = (globalThis as any).localStorage) {}
+  constructor(
+    private key = "oilgas.history",
+    private storage: StorageLike = (globalThis as any).localStorage,
+    private cap = 50,
+  ) {}
   private read(): StoredItem[] {
     try {
       return JSON.parse(this.storage.getItem(this.key) ?? "[]") as StoredItem[];
@@ -51,8 +55,11 @@ export class LocalStorageStore implements HistoryStore {
     }
   }
   save(item: StoredItem): void {
-    const items = this.read().filter((i) => i.id !== item.id);
+    let items = this.read().filter((i) => i.id !== item.id);
     items.push(item);
+    if (items.length > this.cap) {
+      items = items.sort((a, b) => a.createdAt - b.createdAt).slice(-this.cap);
+    }
     this.write(items);
   }
   list(): StoredItem[] {
