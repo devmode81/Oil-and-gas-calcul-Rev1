@@ -1,18 +1,76 @@
 import { CALC_REGISTRY, toSigFigs } from "../../src/index";
 import type { CalcResult, Quantity } from "../../src/core/types";
-import { ask } from "../../src/brain";
+import { ask, GroqClient, FailoverLLMClient } from "../../src/brain";
 import type { LLMClient, BrainResult } from "../../src/brain";
 import { LlmUnavailableError } from "../../src/brain";
 import { LocalStorageStore } from "../../src/worksheet";
 import type { StoredItem, SavedCalc } from "../../src/worksheet";
 
-/* ---------- LLM client: offline until the Worker is deployed ---------- */
+/* ---------- assistant wiring ----------
+   Two ways to turn on natural-language routing:
+   (a) a deployed Cloudflare Worker URL (recommended — key stays server-side), or
+   (b) a Groq API key entered directly (quick local test; key lives in this browser).
+   Until one is set, NL queries degrade gracefully. Conversions/geometry/arithmetic
+   and every palette calc work offline regardless. */
+
+interface AssistantSettings {
+  workerUrl?: string;
+  groqKey?: string;
+}
+const SETTINGS_KEY = "datum.assistant";
+function loadSettings(): AssistantSettings {
+  try {
+    return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function saveSettings(s: AssistantSettings): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+}
+
+/** Talks to a deployed Worker proxy: POST { prompt } -> { completion }. */
+class WorkerLLMClient implements LLMClient {
+  constructor(private url: string) {}
+  async complete(prompt: string): Promise<string> {
+    let res: Response;
+    try {
+      res = await fetch(this.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+    } catch {
+      throw new LlmUnavailableError();
+    }
+    if (!res.ok) throw new LlmUnavailableError();
+    const data = (await res.json()) as { completion?: string };
+    if (!data.completion) throw new LlmUnavailableError();
+    return data.completion;
+  }
+}
+
 class UnavailableLLM implements LLMClient {
   async complete(): Promise<string> {
     throw new LlmUnavailableError();
   }
 }
-const llm = new UnavailableLLM();
+
+function buildLLM(): LLMClient {
+  const s = loadSettings();
+  if (s.workerUrl) return new WorkerLLMClient(s.workerUrl);
+  // FailoverLLMClient converts any Groq failure (incl. CORS) into LlmUnavailableError,
+  // so the app degrades gracefully rather than throwing.
+  if (s.groqKey) return new FailoverLLMClient([new GroqClient(s.groqKey)]);
+  return new UnavailableLLM();
+}
+let llm = buildLLM();
+
+function assistantOnline(): boolean {
+  const s = loadSettings();
+  return Boolean(s.workerUrl || s.groqKey);
+}
+
 const store = new LocalStorageStore("datum.history");
 
 /* ---------- helpers ---------- */
@@ -154,7 +212,11 @@ async function runQuery(q: string): Promise<void> {
       renderMessage(`<b>Not recognised.</b> ${esc(r.message)}<br><br>Try a unit conversion (e.g. <code>1550 psi to bar</code>), or pick a calculation from the palette below.`);
       break;
     case "degraded":
-      renderMessage(`<b>The AI assistant is offline.</b> Natural-language routing needs the Cloudflare Worker deployed. Unit conversions, geometry and arithmetic still work here — and every one of the <b>69 calculations</b> is available in the palette below.`);
+      renderMessage(
+        assistantOnline()
+          ? `<b>The assistant is busy right now.</b> The free-tier model rate-limited this request — try again in a moment, or pick a calculation from the palette below.`
+          : `<b>The assistant isn't connected yet.</b> Click <b>“connect assistant”</b> in the top-right to point DATUM at your Cloudflare Worker (or paste a Groq key). Unit conversions, geometry and arithmetic work now — and all <b>69 calculations</b> are in the palette below.`,
+      );
       break;
   }
 }
@@ -294,6 +356,85 @@ $("#history-clear").addEventListener("click", () => {
   renderHistory();
 });
 renderHistory();
+
+/* ---------- assistant status + settings ---------- */
+function updateStatus(): void {
+  const text = $("#status-text");
+  const dot = document.querySelector(".status .dot") as HTMLElement;
+  if (assistantOnline()) {
+    const s = loadSettings();
+    text.textContent = s.workerUrl ? "assistant online · worker" : "assistant online · groq";
+    dot.style.background = "var(--tier-exact)";
+    dot.style.boxShadow = "0 0 0 3px rgba(70, 208, 138, 0.14)";
+  } else {
+    text.textContent = "connect assistant · 69 calcs offline";
+    dot.style.background = "var(--ink-faint)";
+    dot.style.boxShadow = "0 0 0 3px rgba(93,106,126,0.12)";
+  }
+}
+
+function openSettings(): void {
+  const s = loadSettings();
+  const existing = document.getElementById("settings-overlay");
+  if (existing) existing.remove();
+  const overlay = el("div", "settings-overlay");
+  overlay.id = "settings-overlay";
+  overlay.innerHTML = `
+    <div class="settings-panel">
+      <div class="settings-head">
+        <h3>Connect the assistant</h3>
+        <button class="ghost-btn" id="set-close">esc</button>
+      </div>
+      <p class="settings-note">Natural-language routing needs an LLM. The model only <b>picks the method</b> — the maths still runs locally.</p>
+
+      <label class="set-label">Cloudflare Worker URL <span>(recommended — key stays server-side)</span></label>
+      <input id="set-url" class="set-input" type="text" placeholder="https://oilgas-brain.&lt;you&gt;.workers.dev" value="${esc(s.workerUrl ?? "")}" />
+
+      <div class="set-or">— or, for a quick local test —</div>
+
+      <label class="set-label">Groq API key <span>(stored in this browser only)</span></label>
+      <input id="set-key" class="set-input" type="password" placeholder="gsk_…" value="${esc(s.groqKey ?? "")}" />
+      <p class="settings-note dim">Note: a deployed Worker is the robust path — calling Groq directly from the browser may be blocked by CORS.</p>
+
+      <div class="settings-actions">
+        <button class="ghost-btn" id="set-clear">disconnect</button>
+        <button class="compute-btn" id="set-save">Save</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const close = () => overlay.remove();
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+  $("#set-close").addEventListener("click", close);
+  document.addEventListener("keydown", function onEsc(e) {
+    if (e.key === "Escape") {
+      close();
+      document.removeEventListener("keydown", onEsc);
+    }
+  });
+  $("#set-save").addEventListener("click", () => {
+    const url = ($("#set-url") as HTMLInputElement).value.trim();
+    const key = ($("#set-key") as HTMLInputElement).value.trim();
+    saveSettings({ workerUrl: url || undefined, groqKey: url ? undefined : key || undefined });
+    llm = buildLLM();
+    updateStatus();
+    close();
+  });
+  $("#set-clear").addEventListener("click", () => {
+    saveSettings({});
+    llm = buildLLM();
+    updateStatus();
+    close();
+  });
+  ($("#set-url") as HTMLInputElement).focus();
+}
+
+$("#status").addEventListener("click", openSettings);
+$("#status").style.cursor = "pointer";
+$("#status").title = "connect the AI assistant";
+updateStatus();
 
 /* focus the command bar on load */
 ($("#command") as HTMLInputElement).focus();
