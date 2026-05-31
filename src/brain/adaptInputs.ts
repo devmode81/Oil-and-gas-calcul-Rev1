@@ -15,6 +15,21 @@ const half = (q: ResolvedInput): ResolvedInput => ({ value: q.value / 2, unit: q
 const twice = (q: ResolvedInput): ResolvedInput => ({ value: q.value * 2, unit: q.unit });
 
 /**
+ * Models sometimes copy the catalog's "name(unit)" rendering verbatim as the
+ * JSON key (e.g. "length(m)"). Strip a trailing parenthetical so the key
+ * matches the calc's bare input name.
+ */
+function normalizeKeys(provided: Record<string, ResolvedInput>): Record<string, ResolvedInput> {
+  const out: Record<string, ResolvedInput> = {};
+  for (const [k, v] of Object.entries(provided)) {
+    out[k] = v;
+    const bare = k.replace(/\s*\(.*\)\s*$/, "").trim();
+    if (bare && bare !== k && !(bare in out)) out[bare] = v;
+  }
+  return out;
+}
+
+/**
  * Deterministically fill a calc's required inputs from closely-related
  * quantities the user/LLM supplied, so the LLM only has to EXTRACT stated
  * values — never compute derived ones. All arithmetic (e.g. radius =
@@ -25,7 +40,7 @@ export function adaptInputs(
   calc: Calc,
   provided: Record<string, ResolvedInput>,
 ): Record<string, ResolvedInput> {
-  const out: Record<string, ResolvedInput> = { ...provided };
+  const out: Record<string, ResolvedInput> = normalizeKeys(provided);
   for (const { name } of calc.requiredInputs) {
     if (name in out) continue;
 

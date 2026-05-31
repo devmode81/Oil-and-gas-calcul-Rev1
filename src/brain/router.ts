@@ -14,6 +14,8 @@ Extracting inputs:
 - Supply a quantity under the name the user used even if it differs from the catalog. In particular, if a calc lists "radius"/"innerRadius" but the user gave a diameter, inner diameter, ID, or bore, put it under "diameter" (or "innerDiameter") with the user's value — the engine derives the radius = diameter/2 itself. NEVER halve or compute it yourself.
 - Treat synonyms as the same quantity: ID/inner diameter/bore ≈ diameter; flowline/pipe/line ≈ a cylinder.
 - Do NOT ask the user to clarify something they already gave (e.g. never ask for a radius when a diameter/ID was provided).
+- Each input JSON key is the BARE input name only — e.g. "length", never "length(m)". The "(unit)" in the catalog is just a hint; put the unit inside the value object.
+- Pass each value in the EXACT unit the user stated (e.g. diameter {"value":4,"unit":"in"}, length {"value":3,"unit":"km"}). Do NOT convert units yourself — the engine converts exactly.
 
 Reply with ONLY a JSON object, no prose.`;
 

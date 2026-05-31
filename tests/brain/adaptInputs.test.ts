@@ -23,6 +23,15 @@ describe("adaptInputs", () => {
       .toEqual({ value: 4, unit: "in" });
   });
 
+  it("normalizes 'name(unit)' keys the model copies from the catalog", () => {
+    const out = adaptInputs(cylinder, {
+      "length(m)": { value: 3000, unit: "m" },
+      "diameter(m)": { value: 0.1016, unit: "m" },
+    });
+    expect(out.length).toEqual({ value: 3000, unit: "m" });
+    expect(out.radius).toEqual({ value: 0.0508, unit: "m" });
+  });
+
   it("does not overwrite an explicitly supplied radius", () => {
     const out = adaptInputs(cylinder, {
       radius: { value: 3, unit: "m" },
