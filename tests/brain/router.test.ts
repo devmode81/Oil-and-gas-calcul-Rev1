@@ -17,6 +17,19 @@ describe("router", () => {
     expect(r.calcId).toBe("cylinderVolume");
   });
 
+  it("parseResponse infers tier4 when the model omits 'kind' but gives a formula", () => {
+    // Real failure mode: model set calcId:"unsupported" and no kind, but provided a valid formula.
+    const raw = '{"calcId":"unsupported","explanation":"Stokes law","formula":"a*b","variables":{"a":{"value":2,"unit":""},"b":{"value":3,"unit":""}},"resultUnit":"m/s"}';
+    const r = parseResponse(raw);
+    expect(r.kind).toBe("tier4");
+    expect(r.formula).toBe("a*b");
+  });
+
+  it("parseResponse infers calc when 'kind' is missing but a real calcId is given", () => {
+    const raw = '{"calcId":"cylinderVolume","inputs":{"radius":{"value":1,"unit":"m"},"length":{"value":2,"unit":"m"}}}';
+    expect(parseResponse(raw).kind).toBe("calc");
+  });
+
   it("parseResponse returns unsupported on garbage", () => {
     expect(parseResponse("not json at all").kind).toBe("unsupported");
   });

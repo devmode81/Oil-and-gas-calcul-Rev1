@@ -20,6 +20,7 @@ Input rules (for both calc and tier4):
 - Pass values in the user's units; do NOT convert units yourself.
 - If a calc needs "radius"/"innerRadius" but a diameter/ID/bore was given, pass it as "diameter"/"innerDiameter" — the engine derives the radius. NEVER halve or compute values yourself.
 - Treat synonyms as equal: ID/inner diameter/bore ≈ diameter; flowline/pipe/line ≈ cylinder.
+- ALWAYS include the "kind" field. Use standard unit strings the engine understands: um (for microns), m, in, ft, L/h, bbl/day, MMscf/day, Pa, psi, "Pa s" (viscosity), m^3/s.
 
 Default to "calc" or "tier4". The user should almost always get a worked answer. Reply with ONLY a JSON object, no prose.`;
 
@@ -38,6 +39,28 @@ function firstJsonObject(text: string): string | null {
   return null;
 }
 
+const VALID_KINDS = ["calc", "tier4", "clarify", "unsupported"];
+
+/**
+ * Infer the routing kind when the model omits it or mislabels it. Models often
+ * provide a valid tier4 payload (formula + variables) without setting kind, or
+ * set calcId="unsupported" while still giving a formula. Prefer giving the user
+ * a worked answer: a usable formula => tier4; a calcId => calc.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function coerceKind(obj: any): LlmRouting {
+  let kind: string | undefined =
+    typeof obj.kind === "string" && VALID_KINDS.includes(obj.kind) ? obj.kind : undefined;
+  const hasFormula = typeof obj.formula === "string" && obj.formula && obj.variables && typeof obj.variables === "object";
+  if (hasFormula && kind !== "calc" && kind !== "clarify") kind = "tier4";
+  if (!kind) {
+    if (typeof obj.calcId === "string" && obj.calcId && obj.calcId !== "unsupported") kind = "calc";
+    else if (typeof obj.clarification === "string" && obj.clarification) kind = "clarify";
+    else kind = "unsupported";
+  }
+  return { ...obj, kind } as LlmRouting;
+}
+
 export function parseResponse(raw: string): LlmRouting {
   const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fence ? fence[1] : raw;
@@ -45,8 +68,8 @@ export function parseResponse(raw: string): LlmRouting {
   if (!extracted) return { kind: "unsupported" };
   try {
     const obj = JSON.parse(extracted);
-    if (!obj || typeof obj.kind !== "string") return { kind: "unsupported" };
-    return obj as LlmRouting;
+    if (!obj || typeof obj !== "object") return { kind: "unsupported" };
+    return coerceKind(obj);
   } catch {
     return { kind: "unsupported" };
   }

@@ -14,6 +14,18 @@ import { toSigFigs } from "../format/sigfig";
 
 type Tier4 = Extract<RoutingResult, { kind: "tier4" }>;
 
+// Common unit-string aliases the model may emit that mathjs doesn't recognise.
+const UNIT_ALIASES: Record<string, string> = {
+  micron: "um", microns: "um", micrometer: "um", micrometre: "um",
+  sec: "s", secs: "s", hr: "h", hrs: "h", hour: "h", hours: "h",
+  lph: "L/h", "l/h": "L/h", bpd: "bbl/day", mmscfd: "MMscf/day",
+  cp: "cP", "pa-s": "Pa s", "pa.s": "Pa s",
+};
+function normUnit(u: string): string {
+  const t = u.trim();
+  return UNIT_ALIASES[t.toLowerCase()] ?? t;
+}
+
 export function evaluateTier4(routing: Tier4): CalcResult {
   // Strip a leading "name =" that some models prepend (e.g. "t = L/v").
   let formula = routing.formula.trim();
@@ -24,10 +36,13 @@ export function evaluateTier4(routing: Tier4): CalcResult {
   const scope: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(routing.variables)) {
     if (v.unit && v.unit.trim() !== "") {
+      // A non-empty unit is dimensionally significant — do NOT silently fall
+      // back to a plain number (that would mis-scale the result). Normalise
+      // common aliases; throw on a genuinely unrecognised unit.
       try {
-        scope[k] = math.unit(v.value, v.unit);
+        scope[k] = math.unit(v.value, normUnit(v.unit));
       } catch {
-        scope[k] = v.value; // unknown unit string -> treat as a plain number
+        throw new Error(`Tier-4: unrecognised unit "${v.unit}" for variable "${k}"`);
       }
     } else {
       scope[k] = v.value;
