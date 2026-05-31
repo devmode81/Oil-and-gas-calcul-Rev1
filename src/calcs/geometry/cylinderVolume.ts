@@ -11,6 +11,8 @@ export const cylinderVolume: Calc = {
   run(input: CalcInput): CalcResult {
     const r = convert(input.inputs.radius.value, input.inputs.radius.unit, "m");
     const L = convert(input.inputs.length.value, input.inputs.length.unit, "m");
+    if (r <= 0) throw new Error("radius must be positive");
+    if (L <= 0) throw new Error("length must be positive");
     const V = Math.PI * r * r * L;
     return {
       result: { value: V, unit: "m^3" },

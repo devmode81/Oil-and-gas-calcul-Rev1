@@ -1,0 +1,64 @@
+import { describe, it, expect } from "vitest";
+import { InMemoryStore, LocalStorageStore } from "../../src/worksheet/store";
+import type { StoredItem } from "../../src/worksheet/types";
+
+function item(id: string, t: number): StoredItem {
+  return { id, title: id, createdAt: t, kind: "calc", payload: { calcId: "x", inputs: {}, result: {} as any } };
+}
+
+describe("InMemoryStore", () => {
+  it("saves, lists newest-first, gets and removes", () => {
+    const s = new InMemoryStore();
+    s.save(item("a", 1));
+    s.save(item("b", 2));
+    expect(s.list().map((i) => i.id)).toEqual(["b", "a"]);
+    expect(s.get("a")?.id).toBe("a");
+    s.remove("a");
+    expect(s.get("a")).toBeUndefined();
+  });
+
+  it("caps to the newest N items", () => {
+    const s = new InMemoryStore(2);
+    s.save(item("a", 1));
+    s.save(item("b", 2));
+    s.save(item("c", 3));
+    expect(s.list().map((i) => i.id)).toEqual(["c", "b"]);
+  });
+});
+
+describe("LocalStorageStore", () => {
+  it("persists through a Storage-like backend", () => {
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+      clear: () => map.clear(),
+      key: () => null,
+      length: 0,
+    };
+    const s = new LocalStorageStore("test.key", storage);
+    s.save(item("a", 1));
+    s.save(item("b", 2));
+    expect(s.list().map((i) => i.id)).toEqual(["b", "a"]);
+    s.remove("a");
+    expect(s.get("a")).toBeUndefined();
+  });
+
+  it("caps to the newest N items", () => {
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+      clear: () => map.clear(),
+      key: () => null,
+      length: 0,
+    };
+    const s = new LocalStorageStore("cap.key", storage, 2);
+    s.save(item("a", 1));
+    s.save(item("b", 2));
+    s.save(item("c", 3));
+    expect(s.list().map((i) => i.id)).toEqual(["c", "b"]);
+  });
+});
