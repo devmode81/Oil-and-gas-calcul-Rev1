@@ -1,12 +1,20 @@
 import type { Calc } from "../core/types";
 import type { LlmRouting, RoutingResult } from "./types";
+import { adaptInputs } from "./adaptInputs";
 
 const SYSTEM = `You route an oil & gas engineer's request to a calculation. You DO NOT do arithmetic.
 Choose ONE of:
-- kind "calc": pick a calcId from the catalog and fill its inputs as {value, unit}. List any you cannot fill in "missing".
+- kind "calc": pick a calcId from the catalog and fill its inputs as {value, unit}. List any you genuinely cannot fill in "missing".
 - kind "tier4": ONLY if no catalog calc fits. Provide a "formula" as a mathjs expression over named "variables" ({value,unit}) plus a "resultUnit". Do NOT compute a number.
-- kind "clarify": ask one "clarification" question if the request is ambiguous or under-specified.
+- kind "clarify": ask one "clarification" question only when a genuinely required quantity is missing AND cannot be derived from what was said.
 - kind "unsupported": if it is not an engineering calculation.
+
+Extracting inputs:
+- Capture EVERY quantity the user states (value + unit) and map it to the catalog input names.
+- Supply a quantity under the name the user used even if it differs from the catalog. In particular, if a calc lists "radius"/"innerRadius" but the user gave a diameter, inner diameter, ID, or bore, put it under "diameter" (or "innerDiameter") with the user's value — the engine derives the radius = diameter/2 itself. NEVER halve or compute it yourself.
+- Treat synonyms as the same quantity: ID/inner diameter/bore ≈ diameter; flowline/pipe/line ≈ a cylinder.
+- Do NOT ask the user to clarify something they already gave (e.g. never ask for a radius when a diameter/ID was provided).
+
 Reply with ONLY a JSON object, no prose.`;
 
 export function buildPrompt(query: string, catalogText: string): string {
@@ -54,7 +62,8 @@ export function validate(routing: LlmRouting, registry: Record<string, Calc>): R
   // kind === "calc"
   const calc = routing.calcId ? registry[routing.calcId] : undefined;
   if (!calc) return { kind: "unsupported", message: `Unknown calculation: ${routing.calcId ?? "(none)"}.` };
-  const provided = routing.inputs ?? {};
+  // Derive canonical inputs (e.g. radius from a supplied diameter/ID) deterministically.
+  const provided = adaptInputs(calc, routing.inputs ?? {});
   const missing = calc.requiredInputs.map((i) => i.name).filter((n) => !(n in provided));
   if (missing.length > 0) {
     return { kind: "clarify", question: `I need: ${missing.join(", ")} to run ${calc.name}.`, calcId: calc.id, missing };

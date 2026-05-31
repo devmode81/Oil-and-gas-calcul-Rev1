@@ -2,6 +2,7 @@ export { ask } from "./brain";
 export { parse as deterministicParse } from "./parse/deterministicParser";
 export { buildCatalog, catalogToPrompt } from "./catalog";
 export { buildPrompt, parseResponse, validate } from "./router";
+export { adaptInputs } from "./adaptInputs";
 export { evaluateTier4 } from "./tier4";
 export { MockLLMClient } from "./llm/MockLLMClient";
 export { GroqClient } from "./llm/GroqClient";
