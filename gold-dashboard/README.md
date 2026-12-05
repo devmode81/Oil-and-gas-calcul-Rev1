@@ -6,7 +6,7 @@ A live gold and silver macro dashboard. It keeps three things separate: the fund
 
 The link never changes, and the page is the same one kept in `shell/` (the earlier githack link still works as a backup). Redeploy it only if `shell/index.html` changes: `NETLIFY_AUTH_TOKEN=… node scripts/deploy-netlify.mjs`.
 
-**Cloudflare Pages (for networks that block Netlify):** https://gold-intelligence.pages.dev, once deployed with `CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… node scripts/deploy-cloudflare.mjs`. The token needs *Account → Cloudflare Pages → Edit*. The script creates the project on first run. UI updates are published to storage, and an open page picks them up automatically.
+**Cloudflare Pages link (works where Netlify is blocked):** https://gold-intelligence-8f6.pages.dev. Redeploy with `CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… node scripts/deploy-cloudflare.mjs`. The token needs *Account → Cloudflare Pages → Edit*. (The name gold-intelligence was taken on pages.dev, so Cloudflare added a suffix.) UI updates are published to storage, and an open page picks them up automatically.
 
 ## Pages
 

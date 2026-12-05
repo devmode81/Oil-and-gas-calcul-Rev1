@@ -63,7 +63,7 @@ export function TimeChart({ series, height = 280, intraday = false, zeroLine = f
       layout: { background: { color: 'transparent' }, textColor: css('--ink-3') || '#6b7580', fontFamily: css('--sans'), fontSize: 11, attributionLogo: false },
       grid: { vertLines: { visible: false }, horzLines: { color: css('--grid') || '#222930' } },
       rightPriceScale: { borderColor: css('--axis') || '#3a434d', scaleMargins: { top: 0.12, bottom: 0.08 } },
-      timeScale: { borderColor: css('--axis') || '#3a434d', timeVisible: intraday, secondsVisible: false, rightOffset: compact ? 0 : 3, fixLeftEdge: true, fixRightEdge: compact },
+      timeScale: { borderColor: css('--axis') || '#3a434d', timeVisible: intraday, secondsVisible: false, rightOffset: compact ? 0 : 3, fixLeftEdge: compact, fixRightEdge: compact },
       crosshair: {
         mode: CrosshairMode.Magnet,
         vertLine: { color: '#56606b', width: 1, style: LineStyle.Solid, labelBackgroundColor: '#1f252c' },

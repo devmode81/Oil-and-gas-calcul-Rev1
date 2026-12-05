@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useData } from '../data';
 import { fmtSigned } from '../format';
-import { Card, Empty } from './ui';
+import { Card, Empty, Pill } from './ui';
 import { buildScorecard, type Pillar } from '../../shared/scorecard.ts';
 import { MONTH_NAMES, type SeasonMetal } from '../../shared/seasonality.ts';
 import type { Metal } from '../../shared/registry.ts';
@@ -45,7 +45,7 @@ export function ScorecardCard({ metal }: { metal: Metal }) {
   const [lead, ...rest] = sc.pillars;
   return (
     <Card className="scorecard pad-0" title={`${metal === 'gold' ? 'Gold' : 'Silver'} scorecard`} sub="Each pillar on its own scale from −100 to +100, kept separate rather than added together"
-      right={<span className={`align-badge ${sc.lead}`}>{sc.lead === 'neutral' ? 'No fundamental lead' : `${sc.agree} of ${sc.total} agree`}</span>}>
+      right={<Pill signal={sc.lead}>{sc.lead === 'neutral' ? 'No fundamental lead' : `${sc.agree} of ${sc.total} agree`}</Pill>}>
       <div className="sc-grid">
         <PillarCell p={lead} lead />
         {rest.map((p) => <PillarCell key={p.id} p={p} />)}
