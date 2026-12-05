@@ -1,4 +1,5 @@
 // Shapes of the JSON bundles the refresh function publishes and the web app reads.
+import type { SeasonMetal } from './seasonality.ts';
 import type { GroupId, HorizonId, Metal } from './registry.ts';
 import type { Num } from './util.ts';
 import type { CoreKey, ReportCore, ReportId, Stance } from './reports.ts';
@@ -92,7 +93,7 @@ export interface Assessment {
 export interface TechFrame {
   tf: '1H' | '4H' | 'D' | 'W';
   close: number | null;
-  ema9: number | null; ema20: number | null; ema50: number | null; ema200: number | null;
+  ema9: number | null; ema20: number | null; ema50: number | null; ma200: number | null;
   rsi: number | null;
   macdHist: number | null;
   state: 'up' | 'down' | 'range' | 'unknown';
@@ -223,6 +224,7 @@ export interface DailyBundle {
   series: Record<string, Num[]>;
   backtest: { gold: BacktestMetal; silver: BacktestMetal; note: string };
   regime: RegimeSeries;
+  seasonality?: { gold: SeasonMetal | null; silver: SeasonMetal | null };
 }
 
 export interface ReleasePoint { p: string; v: number }

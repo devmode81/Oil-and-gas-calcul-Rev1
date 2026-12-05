@@ -3,7 +3,7 @@
 Status on 5 Dec 2026:
 
 - Live. The refresh runs every two minutes and every run so far has succeeded.
-- 44 automated tests pass.
+- 50 automated tests pass.
 - The page loads through the permanent link with no console errors.
 
 ## What changed from the original plan
@@ -50,7 +50,7 @@ Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. 
    - Medium-term: 20-day moves, 1–3 months.
 7. **Kept separate, as asked:**
    - Fundamental bias
-   - Technical momentum: EMA 9/20/50/200, RSI 14 and MACD on 1H, 4H, daily and weekly charts.
+   - Technical momentum: EMA 9/20/50, the 200-period simple moving average (MA 200), RSI 14 and MACD on 1H, 4H, daily and weekly charts.
    - Event risk: high-impact US releases and FOMC decisions.
    - Each has its own card. None feeds the others.
 8. **Silver has its own model:**
@@ -94,6 +94,19 @@ Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. 
     - Impact: High = payrolls, CPI, PCE, advance GDP, FOMC decisions; Medium = PPI, JOLTS, ECI, retail sales, claims, ISM, later GDP estimates, FOMC minutes; Low = housing, durable goods, trade, import prices, Beige Book.
 17. **Coming up (Command Centre).** Releases due within three days appear with their impact colour and a countdown. After release they show the report's reading and market check, and leave the strip three hours after release. High-impact releases stay until the New York close of the release day, because that is when the market check on them is complete.
 13. **Saved readings.** Every 30 minutes the live reading is saved, so the dashboard's own calls build up a track record (History → Saved readings).
+
+## Scorecard and seasonality (inspired by EdgeFinder)
+
+- **Scorecard:** five pillars side by side, each on −100..+100, never added into one number, so fundamental bias, timing and positioning stay separate.
+  - Fundamental: the core-seven short-term score (this drives the outlook).
+  - Economic releases: component-level release scores, the last three periods of each report weighted 1, ½, ¼; jobs and CPI weigh most.
+  - Futures positioning: the four-week change in managed-money net longs against its usual size; trimmed by 40% when positioning is at a three-year extreme in the same direction (crowded).
+  - Seasonality: the current month's average return and hit rate over the last 15 years.
+  - Technical trend: the multi-timeframe technical score.
+  - Alignment: how many of the other pillars agree with the fundamental side.
+- **Seasonality:** 20 years of daily futures closes reduced to month-ends (refreshed daily), per-month average, median, hit rate, best and worst.
+- **Moving averages:** EMA 9/20/50 are exponential; the 200 is a simple moving average (MA 200).
+- Not copied: retail sentiment (no free source) and a single combined score.
 
 ## Datapoints added
 
@@ -148,6 +161,7 @@ Some sources were deliberately not used:
 - **Chosen setup:**
   - The approved existing project, isolated: the `gold` schema, the `gold-dashboard` bucket, the `gold-refresh` function, `gold-*` cron jobs and the `GOLD_REFRESH_KEY` secret. The existing `manna_*` tables and everything else are untouched.
   - The page itself is served by Netlify's free tier at https://gold-intelligence-app.netlify.app (the name gold-intelligence was already taken there). The same file is still served by githack from this repo as a backup.
+  - Cloudflare Pages is set up as a second host for networks that block Netlify: `scripts/deploy-cloudflare.mjs` → https://gold-intelligence.pages.dev. It needs a token with Cloudflare Pages: Edit.
   - That page loads the current app build from storage, so the link stays the same when the UI changes.
 
 ## Free-tier budget

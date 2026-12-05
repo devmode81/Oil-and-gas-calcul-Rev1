@@ -160,11 +160,11 @@ export function NarrativeCard({ live, metal }: { live: LiveBundle; metal: Metal 
       <div className="grid" style={{ marginTop: 14 }}>
         <div className="c6">
           <div className="label" style={{ marginBottom: 8 }}>{bias === 'neutral' ? 'Pushing up' : 'Supporting the bias'}</div>
-          {n.supportive.length ? <ul className="list small">{n.supportive.map((s) => <li key={s}><span className={`sig ${bias}`} />{s}</li>)}</ul> : <span className="small faint">—</span>}
+          {n.supportive.length ? <ul className="list small">{n.supportive.map((s) => <li key={s}><span className={`sig ${bias}`} />{s}</li>)}</ul> : <span className="small faint">No driver is pushing this way right now.</span>}
         </div>
         <div className="c6">
           <div className="label" style={{ marginBottom: 8 }}>{bias === 'neutral' ? 'Pushing down' : 'Working against it'}</div>
-          {n.opposing.length ? <ul className="list small">{n.opposing.map((s) => <li key={s}><span className={`sig ${opp}`} />{s}</li>)}</ul> : <span className="small faint">—</span>}
+          {n.opposing.length ? <ul className="list small">{n.opposing.map((s) => <li key={s}><span className={`sig ${opp}`} />{s}</li>)}</ul> : <span className="small faint">Nothing material against it right now.</span>}
         </div>
       </div>
       {n.feeders?.length > 0 && (

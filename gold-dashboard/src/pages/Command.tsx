@@ -6,6 +6,7 @@ import { barsToCandles, TimeChart, type SeriesSpec } from '../components/charts'
 import { BiasCard, EventCard, memberSignals, NarrativeCard, News, TechCard, WhyCard } from '../components/widgets';
 import { ReleaseBrief } from './Releases';
 import { ComingUp } from '../components/schedule';
+import { ScorecardCard } from '../components/scorecard';
 import { isNum } from '../../shared/util.ts';
 
 const CORE = ['dxy', 'us10y', 'us2y', 'real10', 'be10', 'spx', 'vix'];
@@ -36,7 +37,7 @@ export function CommandCentre() {
             </span>
           </div>
           <div style={{ marginTop: 10 }}>
-            {intraday[0].data.length > 5 ? <TimeChart series={intraday} height={236} intraday fitKey="cc" /> : <div style={{ height: 236 }} />}
+            {intraday[0].data.length > 5 ? <TimeChart series={intraday} height={262} intraday fitKey="cc" /> : <div style={{ height: 236 }} />}
           </div>
           <div className="row between" style={{ marginTop: 10, flexWrap: 'wrap', gap: 14 }}>
             <span className="stack" style={{ gap: 0 }}>
@@ -60,10 +61,11 @@ export function CommandCentre() {
         </div>
       </div>
 
-      <div style={{ marginTop: 14 }}><ComingUp /></div>
+      <div style={{ marginTop: 16 }}><ScorecardCard metal="gold" /></div>
+      <div style={{ marginTop: 16 }}><ComingUp /></div>
 
       <div className="section-title">The seven core indicators</div>
-      <div className="tiles">
+      <div className="tiles seven">
         {CORE.map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id]} dates={daily?.dates} label={CORE_LABEL[id]} />)}
       </div>
 

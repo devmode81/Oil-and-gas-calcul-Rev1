@@ -146,3 +146,15 @@ export function fmtNum(v: number | null | undefined, d = 2): string {
   if (!isNum(v)) return '—';
   return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
+
+/** Simple moving average; null until `p` values are available. */
+export function sma(xs: number[], p: number): (number | null)[] {
+  const out: (number | null)[] = [];
+  let sum = 0;
+  for (let i = 0; i < xs.length; i++) {
+    sum += xs[i];
+    if (i >= p) sum -= xs[i - p];
+    out.push(i >= p - 1 ? sum / p : null);
+  }
+  return out;
+}

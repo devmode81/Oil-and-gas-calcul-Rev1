@@ -15,6 +15,7 @@ import { INDICATORS } from '../../../shared/registry.ts';
 import { CORE_KEYS, REPORT, REPORTS, analyzeReport, periodName, type ReportCore, type ReportDef, type ReportId, type ScheduleItem, type SeriesMap } from '../../../shared/reports.ts';
 import { computeReaction, primaryMove, TICK_FIELDS, type Reaction, type Tick } from '../../../shared/reactions.ts';
 import { isNum, round } from '../../../shared/util.ts';
+import { monthEnds, seasonality } from '../../../shared/seasonality.ts';
 import {
   blsEstimates, buildSchedule, claimsEvents, fedEvents, fromPublished, ismEvents, parseIcs, parseScheduleRows,
   type Agency, type RawItem, type ScheduleBundle, type SchedEvent, type SourceStatus,
@@ -154,7 +155,15 @@ async function daily(now: Date) {
   if (!yahoo) throw new Error('no market history available');
   const base = buildBase({ yahoo, nominal, real, effr: effr ?? [], epu: epu ?? [], cftcGold: cg ?? [], cftcSilver: cs ?? [] });
   await cachePut('base', base);
-  await upload('data/daily.json', buildDaily(base.ds, now), 300);
+  // monthly futures history for seasonality, refreshed daily
+  const monthly = await cached<{ gold: Bar[]; silver: Bar[] }>('monthly_hist', 24 * HOUR, 'Monthly history', async () => {
+    const get = async (s: string) => monthEnds(parseYahooBars(await (await http(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=20y&interval=1d`)).json()).bars);
+    const [gold, silver] = await Promise.all([get('GC=F'), get('SI=F')]);
+    return { gold, silver };
+  }, (x) => x.gold.length > 150 && x.silver.length > 150);
+  const bundle = buildDaily(base.ds, now);
+  bundle.seasonality = { gold: monthly ? seasonality(monthly.gold, now) : null, silver: monthly ? seasonality(monthly.silver, now) : null };
+  await upload('data/daily.json', bundle, 300);
   return base;
 }
 
@@ -253,8 +262,11 @@ async function live(now: Date) {
     fomc = await cached('fomc', 24 * HOUR, 'FOMC calendar', async () => parseFomc(await (await http('https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm')).text()), (x) => x.length >= 8) ?? [];
   }
 
+  // compare with yesterday's reading; until a day of history exists, with the earliest one at least two hours old
   const prevRow = (await sql`select taken_at, gold_price, gold_score, gold_bias, silver_score, silver_bias from gold.snapshots
-                             where taken_at <= now() - interval '20 hours' order by taken_at desc limit 1`)[0];
+                             where taken_at <= now() - interval '20 hours' order by taken_at desc limit 1`)[0]
+    ?? (await sql`select taken_at, gold_price, gold_score, gold_bias, silver_score, silver_bias from gold.snapshots
+                  where taken_at <= now() - interval '2 hours' order by taken_at asc limit 1`)[0];
   const prev: PrevReading | null = prevRow ? {
     at: new Date(prevRow.taken_at).toISOString(), goldScore: Number(prevRow.gold_score), goldBias: prevRow.gold_bias,
     silverScore: isNum(Number(prevRow.silver_score)) ? Number(prevRow.silver_score) : null, silverBias: prevRow.silver_bias ?? null,

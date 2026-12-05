@@ -1,6 +1,7 @@
 // Technical momentum context (kept separate from the fundamental score, as the brief requires).
-// Uses the trader's own toolkit: EMA 9/20/50/200, RSI(14), MACD(12,26,9) on 1H, 4H, Daily and Weekly.
-import { ema, isNum, macd, round, rsi } from './util.ts';
+// Uses the trader's own toolkit: EMA 9/20/50, the 200-period simple moving average (MA 200), RSI(14) and MACD(12,26,9)
+// on 1H, 4H, Daily and Weekly.
+import { ema, isNum, macd, round, rsi, sma } from './util.ts';
 import type { Bar, CalEvent, EventRisk, TechFrame, TechSummary } from './types.ts';
 
 /** Group bars into buckets of `hours` (aligned to UTC), e.g. 1H → 4H. */
@@ -35,9 +36,9 @@ export function resampleWeekly(bars: Bar[]): Bar[] {
 export function frame(tf: TechFrame['tf'], bars: Bar[]): TechFrame {
   const closes = bars.map((b) => b[4]);
   const n = closes.length;
-  if (n < 30) return { tf, close: n ? closes[n - 1] : null, ema9: null, ema20: null, ema50: null, ema200: null, rsi: null, macdHist: null, state: 'unknown', score: 0 };
+  if (n < 30) return { tf, close: n ? closes[n - 1] : null, ema9: null, ema20: null, ema50: null, ma200: null, rsi: null, macdHist: null, state: 'unknown', score: 0 };
   const e9 = ema(closes, 9)[n - 1], e20 = ema(closes, 20)[n - 1], e50 = ema(closes, 50)[n - 1];
-  const e200 = n >= 200 ? ema(closes, 200)[n - 1] : null;
+  const e200 = n >= 200 ? sma(closes, 200)[n - 1] : null;
   const r = rsi(closes, 14)[n - 1];
   const mh = macd(closes).hist[n - 1];
   const c = closes[n - 1];
@@ -51,7 +52,7 @@ export function frame(tf: TechFrame['tf'], bars: Bar[]): TechFrame {
   const state: TechFrame['state'] = score >= max - 1 ? 'up' : score <= -(max - 1) ? 'down' : 'range';
   const dp = c > 100 ? 2 : 3;
   return {
-    tf, close: round(c, dp), ema9: round(e9, dp), ema20: round(e20, dp), ema50: round(e50, dp), ema200: isNum(e200) ? round(e200, dp) : null,
+    tf, close: round(c, dp), ema9: round(e9, dp), ema20: round(e20, dp), ema50: round(e50, dp), ma200: isNum(e200) ? round(e200, dp) : null,
     rsi: isNum(r) ? round(r, 1) : null, macdHist: isNum(mh) ? round(mh, 3) : null, state, score,
   };
 }
