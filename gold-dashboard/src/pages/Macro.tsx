@@ -22,6 +22,10 @@ export function fmtRelease(r: Pick<ReleaseView, 'unit' | 'decimals'>, v: number 
   return fmt(v, r.decimals);
 }
 
+const REPORT_OF: Record<string, string> = {
+  nfp: 'jobs', unrate: 'jobs', ahe: 'jobs', lfpr: 'jobs', jolts: 'jolts', cpi: 'cpi', corecpi: 'cpi', ppi: 'ppi', pce: 'pce', corepce: 'pce', gdp: 'gdp',
+};
+
 const UNIT_TXT: Record<string, string> = {
   'k jobs': 'Monthly change in jobs', '%': 'Level', '% m/m': 'Month-on-month change', '% y/y': 'Year-on-year change',
   m: 'Millions of openings', '% q/q saar': 'Quarterly growth, annualised',
@@ -60,6 +64,7 @@ function ReleaseCard({ r }: { r: ReleaseView }) {
         <div className="rel-meta">
           <span>{hist.length ? `${periodLabel(hist[0].p)} – ${periodLabel(hist[hist.length - 1].p)}` : ''}</span>
           <button className="link-btn" onClick={() => setTable(!table)}>{table ? 'Chart' : 'Table'}</button>
+          {REPORT_OF[r.id] && <a className="link-btn" href={`#/releases/${REPORT_OF[r.id]}`}>Full report</a>}
           {r.next && <span>Next {localDay(r.next)} ({until(r.next)})</span>}
         </div>
         <p className="explain">{r.goldNote}</p>

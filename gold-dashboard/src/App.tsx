@@ -3,6 +3,7 @@ import { ago, fmt, fmtSigned } from './format';
 import { Delta } from './components/ui';
 import { CommandCentre } from './pages/Command';
 import { Macro } from './pages/Macro';
+import { Releases } from './pages/Releases';
 import { Calendar } from './pages/Calendar';
 import { Global } from './pages/Global';
 import { Metals } from './pages/Metals';
@@ -12,6 +13,7 @@ import { History } from './pages/History';
 const PAGES = [
   { id: 'command', label: 'Command Centre', C: CommandCentre },
   { id: 'macro', label: 'Macro', C: Macro },
+  { id: 'releases', label: 'Releases', C: Releases },
   { id: 'calendar', label: 'Calendar', C: Calendar },
   { id: 'global', label: 'Global', C: Global },
   { id: 'metals', label: 'Gold & Silver', C: Metals },
@@ -52,7 +54,7 @@ function Header({ route }: { route: string }) {
 function Body() {
   const route = useRoute();
   const { live } = useData();
-  const page = PAGES.find((p) => p.id === route) ?? PAGES[0];
+  const page = PAGES.find((p) => p.id === route.split('/')[0]) ?? PAGES[0];
   return (
     <>
       <Header route={page.id} />

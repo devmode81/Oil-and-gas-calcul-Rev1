@@ -107,6 +107,8 @@ main { max-width: 1440px; margin: 0 auto; padding: 20px 20px 48px; }
 .pill.neutral { background: var(--neutral-wash); border-color: rgba(139, 147, 158, 0.4); }
 .pill.neutral .dot { background: var(--neutral); }
 .pill.unknown .dot { background: transparent; border: 1px solid var(--ink-3); }
+.pill.lean-bullish .dot { background: linear-gradient(90deg, var(--neutral) 50%, var(--bull) 50%); }
+.pill.lean-bearish .dot { background: linear-gradient(90deg, var(--bear) 50%, var(--neutral) 50%); }
 .pill.lg { font-size: 14px; padding: 4px 12px 4px 10px; }
 .pill.lg .dot { width: 9px; height: 9px; }
 .tag { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); white-space: nowrap; }
@@ -186,6 +188,12 @@ tr.sub td:first-child { padding-left: 24px; }
 .status-badge.Low .ic { background: var(--good); color: #fff; }
 .status-badge.Elevated .ic { background: var(--warning); }
 .status-badge.High .ic { background: var(--critical); color: #fff; }
+.status-badge.v-good .ic { background: var(--good); color: #fff; }
+.status-badge.v-warn .ic { background: var(--warning); }
+.status-badge.v-bad .ic { background: var(--critical); color: #fff; }
+.status-badge.v-none .ic { background: transparent; border: 1px solid var(--ink-3); color: var(--ink-3); }
+.status-badge.sm { font-size: 12.5px; font-weight: 600; gap: 6px; }
+.status-badge.sm .ic { width: 15px; height: 15px; font-size: 9.5px; }
 
 /* charts */
 .chart { position: relative; width: 100%; }
@@ -201,6 +209,9 @@ tr.sub td:first-child { padding-left: 24px; }
 .cols .col.neg > i { border-radius: 0 0 3px 3px; }
 .cols .col.last > i { background: var(--ink); }
 .cols .col:hover > i { background: #8b96a2; }
+.cols.toned .col > i { background: var(--bull); opacity: 0.75; }
+.cols.toned .col.neg > i { background: var(--bear); }
+.cols.toned .col.last > i, .cols.toned .col:hover > i { opacity: 1; }
 
 /* release cards */
 .rel { display: flex; flex-direction: column; gap: 8px; }
@@ -226,3 +237,25 @@ tr.nextup td { background: rgba(255,255,255,0.03); }
 details summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
 details summary:hover { color: var(--ink); }
 hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+/* ---------- releases ---------- */
+table.sel tbody tr { cursor: pointer; }
+table.sel tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+table.sel tbody tr.on td { background: rgba(255, 255, 255, 0.045); }
+table.sel tbody tr.on td:first-child { box-shadow: inset 3px 0 0 var(--ink-2); }
+.row-btn { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+.row-btn:focus-visible { outline: 2px solid var(--bull); outline-offset: 2px; }
+.exp { color: var(--ink); font-size: 12.5px; white-space: nowrap; }
+.mk { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 800; margin-right: 6px; vertical-align: -3px; }
+.mk-good { background: var(--good); color: #fff; }
+.mk-bad { background: var(--critical); color: #fff; }
+.mk-flat { border: 1px solid var(--ink-3); color: var(--ink-3); font-size: 8px; }
+.mk-none { width: 0; margin: 0; }
+.rd { font-size: 12px; font-weight: 600; }
+.rd::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.rd-hawkish::before { background: var(--bear); }
+.rd-dovish::before { background: var(--bull); }
+.rd-neutral::before { background: var(--neutral); }
+table.comp tr.ctx td { opacity: 0.82; }
+table.comp td, table.react td { vertical-align: top; }
+@media (max-width: 700px) { .hide-sm { display: none; } }

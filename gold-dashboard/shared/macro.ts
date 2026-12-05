@@ -15,8 +15,11 @@ function transform(def: ReleaseDef, pts: MonthlyPoint[]): ReleasePoint[] {
     else if (def.show === 'diff') x = i > 0 ? v - pts[i - 1].v : null;
     else if (def.show === 'mom') x = i > 0 && pts[i - 1].v ? (v / pts[i - 1].v - 1) * 100 : null;
     else if (def.show === 'yoy') {
-      const j = pts.findIndex((p) => p.p === shiftPeriod(pts[i].p, -12));
-      x = j >= 0 && pts[j].v ? (v / pts[j].v - 1) * 100 : null;
+      const at = (p: string) => pts.find((q) => q.p === p)?.v;
+      const q = shiftPeriod(pts[i].p, -12);
+      let b = at(q);
+      if (!isNum(b)) { const l = at(shiftPeriod(q, -1)), r = at(shiftPeriod(q, 1)); if (isNum(l) && isNum(r) && l > 0 && r > 0) b = Math.sqrt(l * r); }
+      x = isNum(b) && b ? (v / b - 1) * 100 : null;
     }
     if (isNum(x)) out.push({ p: pts[i].p, v: round(x, def.decimals + 1) });
   }

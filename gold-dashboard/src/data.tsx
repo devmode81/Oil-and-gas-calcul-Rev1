@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DATA_BASE, POLL } from './config';
-import type { ChartsBundle, DailyBundle, HistoryBundle, LiveBundle, MacroBundle } from '../shared/types.ts';
+import type { ChartsBundle, DailyBundle, HistoryBundle, LiveBundle, MacroBundle, ReportsBundle } from '../shared/types.ts';
 
 export interface Bundles {
   live: LiveBundle | null;
@@ -8,11 +8,13 @@ export interface Bundles {
   daily: DailyBundle | null;
   macro: MacroBundle | null;
   history: HistoryBundle | null;
+  reports: ReportsBundle | null;
   error: string | null;
   lastFetch: number;
 }
 
-const Ctx = createContext<Bundles>({ live: null, charts: null, daily: null, macro: null, history: null, error: null, lastFetch: 0 });
+const EMPTY: Bundles = { live: null, charts: null, daily: null, macro: null, history: null, reports: null, error: null, lastFetch: 0 };
+const Ctx = createContext<Bundles>(EMPTY);
 export const useData = () => useContext(Ctx);
 
 // `no-cache` revalidates with the ETag, so an unchanged file costs a tiny 304 instead of a download.
@@ -22,10 +24,10 @@ async function getJson<T>(name: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-type Key = 'live' | 'charts' | 'daily' | 'macro' | 'history';
+type Key = keyof typeof POLL;
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Bundles>({ live: null, charts: null, daily: null, macro: null, history: null, error: null, lastFetch: 0 });
+  const [state, setState] = useState<Bundles>(EMPTY);
   const stamps = useRef<Record<string, string>>({});
 
   useEffect(() => {
@@ -60,11 +62,14 @@ export function useTick(ms = 15_000) {
   useEffect(() => { const t = window.setInterval(() => set((x) => x + 1), ms); return () => clearInterval(t); }, [ms]);
 }
 
-/** Tiny hash router so the permanent link can deep-link to pages. */
+/** Tiny hash router so the permanent link can deep-link to pages (#/page or #/page/item). */
 export function useRoute(): string {
   const [r, setR] = useState(() => location.hash.replace(/^#\/?/, '') || 'command');
   useEffect(() => {
-    const f = () => { setR(location.hash.replace(/^#\/?/, '') || 'command'); window.scrollTo(0, 0); };
+    const f = () => {
+      const next = location.hash.replace(/^#\/?/, '') || 'command';
+      setR((prev) => { if (prev.split('/')[0] !== next.split('/')[0]) window.scrollTo(0, 0); return next; });
+    };
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);

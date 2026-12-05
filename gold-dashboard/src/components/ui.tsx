@@ -22,9 +22,9 @@ export function Card({ title, sub, right, children, className = '', dim }: { tit
   );
 }
 
-export function Pill({ signal, children, lg }: { signal: Signal | string; children?: ReactNode; lg?: boolean }) {
+export function Pill({ signal, children, lg, lean }: { signal: Signal | string; children?: ReactNode; lg?: boolean; lean?: 'bullish' | 'bearish' | null }) {
   return (
-    <span className={`pill ${signal} ${lg ? 'lg' : ''}`}>
+    <span className={`pill ${signal} ${lg ? 'lg' : ''} ${lean ? `lean-${lean}` : ''}`}>
       <span className="dot" />
       {children ?? cap(signal === 'unknown' ? 'no data' : signal)}
     </span>
@@ -102,15 +102,15 @@ export function Spark({ values, dates, width = 160, height = 34, color = 'var(--
 
 // ---------- score scale (−100..100) ----------
 
-export function ScoreScale({ score }: { score: number }) {
+export function ScoreScale({ score, labels = ['−100 bearish', 'neutral', 'bullish +100'] }: { score: number; labels?: [string, string, string] }) {
   const left = ((Math.max(-100, Math.min(100, score)) + 100) / 200) * 100;
   return (
     <div>
-      <div className="scale" role="img" aria-label={`Score ${score.toFixed(0)} on a scale from −100 bearish to +100 bullish`}>
+      <div className="scale" role="img" aria-label={`Score ${score.toFixed(0)} on a scale from ${labels[0]} to ${labels[2]}`}>
         <div className="zone" />
         <div className="mark" style={{ left: `${left}%` }} />
       </div>
-      <div className="scale-ticks"><span>−100 bearish</span><span>neutral</span><span>bullish +100</span></div>
+      <div className="scale-ticks"><span>{labels[0]}</span><span>{labels[1]}</span><span>{labels[2]}</span></div>
     </div>
   );
 }
@@ -138,6 +138,27 @@ export function StatusBadge({ level }: { level: 'Low' | 'Elevated' | 'High' }) {
     </span>
   );
 }
+
+const VERDICT_TONE: Record<string, 'good' | 'warn' | 'bad' | 'none'> = {
+  Consistent: 'good', 'As expected': 'good', 'Partly consistent': 'warn', Mixed: 'warn', Muted: 'warn',
+  'Bigger than implied': 'warn', Inconsistent: 'bad', 'Awaiting reaction': 'none', 'Not tracked': 'none',
+};
+const VERDICT_ICON = { good: '✓', warn: '!', bad: '✕', none: '–' };
+
+/** Market check verdict: status colour always paired with an icon and the label. */
+export function VerdictBadge({ v, small }: { v: string | null | undefined; small?: boolean }) {
+  const label = v ?? 'Not tracked';
+  const tone = VERDICT_TONE[label] ?? 'none';
+  return (
+    <span className={`status-badge v-${tone} ${small ? 'sm' : ''}`}>
+      <span className="ic" aria-hidden>{VERDICT_ICON[tone]}</span>
+      {label}
+    </span>
+  );
+}
+
+/** Report stance in gold terms: dovish = supportive (blue), hawkish = headwind (red). */
+export const stanceSignal = (stance: string): Signal => (/dovish/i.test(stance) ? 'bullish' : /hawkish/i.test(stance) ? 'bearish' : 'neutral');
 
 // ---------- indicator tile ----------
 

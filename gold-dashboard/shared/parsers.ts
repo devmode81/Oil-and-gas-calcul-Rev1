@@ -183,6 +183,35 @@ export function parseDbnomics(json: any): MonthlyPoint[] {
 
 // ---------- CFTC Commitments of Traders (disaggregated, futures only) ----------
 
+/** DBnomics multi-series response → points keyed "DATASET/SERIES", trimmed to the most recent `keep` periods. */
+export function parseDbnomicsMulti(json: any, keep = 96): Record<string, MonthlyPoint[]> {
+  const out: Record<string, MonthlyPoint[]> = {};
+  for (const doc of json?.series?.docs ?? []) {
+    if (!doc?.series_code || !doc?.dataset_code) continue;
+    const per: string[] = doc.period ?? [];
+    const val: unknown[] = doc.value ?? [];
+    const pts: MonthlyPoint[] = [];
+    per.forEach((p, i) => { const v = num(val[i]); if (v !== null) pts.push({ p, v }); });
+    out[`${doc.dataset_code}/${doc.series_code}`] = pts.slice(-keep);
+  }
+  return out;
+}
+
+/** BEA release schedule (iCalendar) → { title, time } with UTC ISO times. */
+export function parseBeaIcs(text: string): { title: string; time: string }[] {
+  const out: { title: string; time: string }[] = [];
+  const unfolded = text.replace(/\r?\n[ \t]/g, '');
+  for (const block of unfolded.split('BEGIN:VEVENT').slice(1)) {
+    const sum = /\nSUMMARY[^:\n]*:(.*)/.exec(block)?.[1]?.trim();
+    const dt = /\nDTSTART[^:\n]*:(\d{8}T\d{6}Z?)/.exec(block)?.[1];
+    if (!sum || !dt) continue;
+    const iso = `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}T${dt.slice(9, 11)}:${dt.slice(11, 13)}:${dt.slice(13, 15)}Z`;
+    if (Number.isNaN(Date.parse(iso))) continue;
+    out.push({ title: sum.replace(/\\([,;\\])/g, '$1').replace(/\\n/g, ' '), time: new Date(iso).toISOString() });
+  }
+  return out.sort((a, b) => (a.time < b.time ? -1 : 1));
+}
+
 export interface CotRow { date: string; long: number; short: number; oi: number }
 
 export function parseCftc(json: any): CotRow[] {

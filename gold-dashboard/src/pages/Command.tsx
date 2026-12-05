@@ -4,6 +4,7 @@ import { fmt, fmtSigned } from '../format';
 import { Card, Delta, Pill, Tile } from '../components/ui';
 import { barsToCandles, TimeChart, type SeriesSpec } from '../components/charts';
 import { BiasCard, EventCard, memberSignals, NarrativeCard, News, TechCard, WhyCard } from '../components/widgets';
+import { ReleaseBrief } from './Releases';
 import { isNum } from '../../shared/util.ts';
 
 const CORE = ['dxy', 'us10y', 'us2y', 'real10', 'be10', 'spx', 'vix'];
@@ -46,8 +47,8 @@ export function CommandCentre() {
               <b className="num">{fmt(L.indicators.gsr?.value, 1)}</b>
             </span>
             <span className="stack" style={{ gap: 0 }}>
-              <span className="label">Silver bias</span>
-              <span className="row" style={{ gap: 8 }}><Pill signal={sigSilver.bias} /><span className="small muted num">{fmtSigned(sigSilver.score, 0)}</span></span>
+              <span className="label">Silver outlook</span>
+              <span className="row" style={{ gap: 8 }}><Pill signal={sigSilver.bias} lean={sigSilver.outlook.lean}>{sigSilver.outlook.label}</Pill><span className="small muted num">{fmtSigned(sigSilver.score, 0)}</span></span>
             </span>
           </div>
         </Card>
@@ -58,7 +59,7 @@ export function CommandCentre() {
         </div>
       </div>
 
-      <div className="section-title">Core drivers</div>
+      <div className="section-title">The seven core indicators</div>
       <div className="tiles">
         {CORE.map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id]} dates={daily?.dates} label={CORE_LABEL[id]} />)}
       </div>
@@ -68,7 +69,10 @@ export function CommandCentre() {
           <WhyCard live={L} />
           <NarrativeCard live={L} metal="gold" />
         </div>
-        <div className="c5"><News items={L.news} limit={10} /></div>
+        <div className="c5 stack">
+          <ReleaseBrief />
+          <News items={L.news} limit={10} />
+        </div>
       </div>
     </>
   );

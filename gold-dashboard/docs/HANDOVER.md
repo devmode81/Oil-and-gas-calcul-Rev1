@@ -3,7 +3,7 @@
 Status on 5 Dec 2026:
 
 - Live. The refresh runs every two minutes and every run so far has succeeded.
-- 21 automated tests pass.
+- 33 automated tests pass.
 - The page loads through the permanent link with no console errors.
 
 ## What changed from the original plan
@@ -21,6 +21,10 @@ The original plan had seven areas, seven core indicators and a fixed weighting:
 
 Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. The changes below fix weaknesses that would have made the score misleading.
 
+0. **The outlook comes from the seven core indicators only** (DXY, US10Y, US02Y, DFII10, T10YIE, SPX, VIX).
+   - The brief's 15% global share is spread pro rata over the other groups: real yields 29, dollar 29, Fed 18, inflation 12, risk 12.
+   - Everything else (oil, 5y5y, yuan, euro, yen, fed funds, MOVE, credit, policy uncertainty, copper, CFTC) is a **feeder**: shown on the Engine page and in the assessment as "what fed the core moves", never scored on top, because its effect already shows up in the core indicators.
+   - Five-step label: Bullish (score ≥ +20), Neutral with a bullish lean (+8 to +20), Neutral, Neutral with a bearish lean, Bearish (≤ −20).
 1. **No double counting of yields.**
    - US10Y, DFII10 and T10YIE overlap: the nominal 10Y is the real yield plus breakeven inflation.
    - The engine scores the real yield and breakeven separately. The nominal 10Y is shown but not scored again.
@@ -70,7 +74,16 @@ Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. 
     - The History page scores every day using only data public at that close. Treasury, fed funds and uncertainty data are lagged a day; CFTC data is taken from its Friday release.
     - It reports four things: rank correlation with the next move, hit rates against the base rate, misses, and which groups have led.
     - The weight lab replays the same history with your own weights.
-    - Short-term rank correlation is about +0.05 for gold and medium-term about +0.12: modest and positive. Treat the bias as context, as the dashboard says, not as a signal.
+    - On the core-7 model, short-term rank correlation is +0.085 for gold and medium-term +0.114 (silver +0.045 / +0.105): modest and positive. Treat the bias as context, as the dashboard says, not as a signal.
+14. **Release intelligence (Releases page).**
+    - Each report is read from its full component set, not the headline: payrolls (cyclical, private, health, government, temp help, revisions), unemployment and U-6, part-time for economic reasons, prime-age employment, household survey, earnings (all workers and non-supervisory, with 3-month annualised pace), hours; CPI and PCE core, supercore, shelter and core goods; PPI services vs goods; JOLTS openings, quits, layoffs and openings per unemployed; GDP composition, final sales and price indexes.
+    - Each component is compared with its 3-period trend (robust z-score) and, where available, the consensus. Components are weighted by how much the Fed watches them, giving a report score: positive = dovish (supportive for gold), negative = hawkish. Report-specific takeaways explain breadth, wage pressure, revisions and conflicts between surveys.
+    - Revisions use the stored previous vintage when available, else the calendar's prior figure.
+15. **Market reaction check.**
+    - Every 2 minutes during trading hours the core indicators are recorded (`gold.ticks`); missing ticks are backfilled from 5-minute bars.
+    - After each release, the expected direction of the 2Y, 10Y, real 10Y, DXY and gold is compared with the actual move at +30 minutes, +2 hours and the New York close (close-to-close official yields once posted).
+    - Verdict: Consistent, Partly consistent, Mixed, Inconsistent, Muted, As expected (for balanced readings), Bigger than implied. The market's own implied read is shown next to the report's.
+    - Every release, its score and its reaction are stored in `gold.releases` and listed in the track record.
 13. **Saved readings.** Every 30 minutes the live reading is saved, so the dashboard's own calls build up a track record (History → Saved readings).
 
 ## Datapoints added
@@ -103,8 +116,9 @@ The interface carries no source labels (per the brief). They are listed here for
 | Effective fed funds and target range | New York Fed | 3 h |
 | Economic policy uncertainty | policyuncertainty.com daily CSV | 6 h |
 | Futures positioning | CFTC disaggregated report (public API) | 6 h |
-| Jobs, earnings, CPI, PPI, JOLTS | BLS public API v1 (no key) | 6 h |
-| PCE, core PCE, GDP | BEA tables via DBnomics | 12 h |
+| Jobs, earnings, CPI, PPI, JOLTS (about 54 component series) | BLS public API v1 (no key, ~25 queries a day; about 10–15 used) | 12 h, then every 10 min after a release until new data lands |
+| PCE and GDP components | BEA tables via DBnomics | 6 h, same release retry |
+| BEA release schedule | bea.gov calendar (ics) | 24 h |
 | Economic calendar and forecasts | ForexFactory weekly feed | 30 min |
 | FOMC dates | Federal Reserve calendar page | 24 h |
 | Headlines | Google News RSS, local retail-price pages filtered out | 10 min |
@@ -131,8 +145,8 @@ Some sources were deliberately not used:
 
 | Resource | Use |
 |---|---|
-| Function invocations | about 23k a month (limit 500k). Each run takes 1–6 s, mostly waiting on the network. |
-| Database | well under 50 MB. Cache rows are replaced in place, readings take about 17k rows a year, and the run log is pruned after 7 days. |
+| Function invocations | about 32k a month (limit 500k). Each run takes 1–6 s, mostly waiting on the network. |
+| Database | well under 50 MB. Cache rows are replaced in place, readings take about 17k rows a year, ticks are kept 120 days (about 25k rows), and the run log is pruned after 7 days. |
 | Bandwidth | data is compressed (live data about 24 KB). The page revalidates with ETags and only polls while visible. A tab left open 8 hours a day uses roughly 0.4 GB a month (limit 5 GB). |
 | Project pausing | Supabase pauses free projects with no activity. The two-minute schedule and the page's requests keep it active. If it is ever paused, restoring it in the Supabase dashboard brings everything back. |
 
@@ -147,7 +161,8 @@ Some sources were deliberately not used:
 - **Run a task by hand:**
 
   ```sql
-  select gold.invoke('live');   -- or 'daily', 'macro'
+  select gold.invoke('live');   -- or 'daily', 'macro', 'reports', 'backfill'
+  select report, period, score, stance, reaction->>'verdict' from gold.releases order by released_at desc;
   ```
 
 - **Change the model:**
@@ -163,4 +178,5 @@ Some sources were deliberately not used:
   - Other events show forecast and previous only.
 - **Next-release dates.** Release cards show the next date only once that week's calendar is published.
 - **Treasury basis.** Treasury curves post after the close. During the day, the live yield is the last official print plus today's market change, so the two methodologies never show up as a fake move.
+- **Reaction windows.** No free intraday 2-year yield exists, so the 2Y and real 10Y are checked on official close-to-close data; the verdict stays partial until those post. Reports released before tracking began show "Not tracked".
 - **Weekends.** Spot ticks over the weekend are assigned to Friday, and day changes fall back to Friday's session.

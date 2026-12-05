@@ -1,17 +1,20 @@
 // Supabase Edge Function: fetches sources, caches them in the isolated `gold` schema, runs the shared
 // engine and publishes JSON bundles to the public `gold-dashboard` storage bucket.
-// Invoked by pg_cron: ?task=live (every 2 min), ?task=daily (every 30 min), ?task=macro (every 6 h).
+// Invoked by pg_cron: ?task=live (every 2 min), ?task=reports (every 5 min), ?task=daily (every 30 min), ?task=macro (every 6 h).
+// ?task=backfill fills recent intraday ticks from bars after a gap (also triggered automatically by reports).
 import postgres from 'npm:postgres@3.4.5';
 import {
-  classifyHeadline, isNoiseHeadline, parseBls, parseCftc, parseCnbc, parseDbnomics, parseEffr, parseEpu, parseFomc,
+  classifyHeadline, isNoiseHeadline, parseBeaIcs, parseBls, parseCftc, parseCnbc, parseDbnomicsMulti, parseEffr, parseEpu, parseFomc,
   parseForexFactory, parseRss, parseTreasuryCsv, parseYahooBars, parseYahooSpark,
   type CotRow, type EffrRow, type MonthlyPoint, type TreasuryRow, type YahooDaily,
 } from '../../../shared/parsers.ts';
-import { buildBase, buildDaily, buildLive, nyClock } from '../../../shared/pipeline.ts';
+import { buildBase, buildDaily, buildLive, metalsOpen, nyClock } from '../../../shared/pipeline.ts';
 import { buildReleases, effrMonthly, mergeCalendar } from '../../../shared/macro.ts';
-import { INDICATORS, RELEASES } from '../../../shared/registry.ts';
+import { INDICATORS } from '../../../shared/registry.ts';
+import { CORE_KEYS, REPORT, REPORTS, analyzeReport, periodName, type ReportCore, type ReportDef, type ReportId, type ScheduleItem, type SeriesMap } from '../../../shared/reports.ts';
+import { computeReaction, primaryMove, TICK_FIELDS, type Reaction, type Tick } from '../../../shared/reactions.ts';
 import { isNum, round } from '../../../shared/util.ts';
-import type { Bar, CalEvent, Dataset, HistoryBundle, LiveBundle, LiveQuote, MacroBundle, NewsItem, PrevReading, Snapshot } from '../../../shared/types.ts';
+import type { Bar, CalEvent, Dataset, HistoryBundle, LiveBundle, LiveQuote, MacroBundle, NewsItem, PrevReading, ReportAnalysis, ReportsBundle, Snapshot, TrackRow } from '../../../shared/types.ts';
 
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -153,32 +156,16 @@ async function daily(now: Date) {
 // ---------- macro task: official releases, FOMC calendar, positioning ----------
 
 async function macro(now: Date) {
-  const y = now.getUTCFullYear();
-  const blsIds = RELEASES.filter((r) => r.source === 'BLS').map((r) => r.series);
-  const bls = await cached<Record<string, MonthlyPoint[]>>('bls', 6 * HOUR, 'BLS releases', async () => {
-    const r = await http('https://api.bls.gov/publicAPI/v1/timeseries/data/', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ seriesid: blsIds, startyear: String(y - 3), endyear: String(y) }),
-    });
-    const j = await r.json();
-    if (j.status !== 'REQUEST_SUCCEEDED') throw new Error(`BLS: ${j.status} ${(j.message ?? []).join(' ').slice(0, 100)}`);
-    return parseBls(j);
-  }, (x) => Object.keys(x).length >= blsIds.length - 1);
-  const series: Record<string, MonthlyPoint[]> = { ...(bls ?? {}) };
-  for (const def of RELEASES.filter((r) => r.source === 'BEA')) {
-    const v = await cached<MonthlyPoint[]>(`dbn_${def.series}`, 12 * HOUR, 'BEA releases', async () => {
-      const r = await http(`https://api.db.nomics.world/v22/series/BEA/${def.series}?observations=1`);
-      return parseDbnomics(await r.json());
-    }, (x) => x.length > 5);
-    if (v) series[def.series] = v;
-  }
+  const cal = (await cacheGet<CalEvent[]>(['calendar_store'])).calendar_store?.v ?? [];
+  const { groups } = await loadGroups(cal, await loadSchedule(), now);
+  const series: Record<string, MonthlyPoint[]> = {};
+  for (const g of Object.values(groups)) if (g) Object.assign(series, g.series);
   const effr = await loadEffr();
   if (effr) series.EFFR = effrMonthly(effr);
   const fomc = await cached<ReturnType<typeof parseFomc>>('fomc', 24 * HOUR, 'FOMC calendar', async () => {
     const r = await http('https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm');
     return parseFomc(await r.text());
   }, (x) => x.length >= 8);
-  const cal = (await cacheGet<CalEvent[]>(['calendar_store'])).calendar_store?.v ?? [];
   const [cg, cs] = await Promise.all([loadCot('088691', 'gold'), loadCot('084691', 'silver')]);
   const cot = (rows: CotRow[] | null) => (rows ?? []).slice(-156).map((r) => ({ d: r.date, long: r.long, short: r.short, net: r.long - r.short, oi: r.oi }));
   const last = effr?.[effr.length - 1];
@@ -195,7 +182,7 @@ async function macro(now: Date) {
 
 // ---------- live task: quotes, charts, calendar, news → assessment ----------
 
-const CNBC_SYMS = INDICATORS.filter((d) => d.cnbc).map((d) => d.cnbc!);
+const CNBC_SYMS = [...INDICATORS.filter((d) => d.cnbc).map((d) => d.cnbc!), '@SP.1'];   // S&P futures trade before the 9:30 open
 
 async function loadQuotes(): Promise<Record<string, LiveQuote>> {
   const out: Record<string, LiveQuote> = {};
@@ -275,11 +262,13 @@ async function live(now: Date) {
   await cachePut('health', mergedHealth);
 
   if (!quotes) throw new Error('no live quotes and no cached quotes');
+  const brief = (await cacheGet<{ text: string | null }>(['release_brief'])).release_brief?.v?.text ?? null;
   const bundle = buildLive({
     base: base.ds, asOf: base.asOf, quotes, calendar, fomc, news, prev,
     bars: { gold: { h1: gBars.h1, d1: gBars.d1 }, silver: { h1: sBars.h1, d1: sBars.d1 } },
-    health: mergedHealth,
+    health: mergedHealth, release: brief,
   }, now);
+  await recordTick(quotes, now);
   await upload('data/live.json', bundle, 15);
   await upload('data/charts.json', { v: 1, generatedAt: now.toISOString(), gold: gBars, silver: sBars }, 30);
 
@@ -303,6 +292,226 @@ async function live(now: Date) {
   }
 }
 
+// ---------- official releases: report groups, analysis, market reaction ----------
+
+interface GroupPayload {
+  series: SeriesMap;
+  latest: string;
+  hash: string;
+  before: SeriesMap | null;        // the vintage seen before the latest release (for revisions)
+  beforeHash: string | null;
+  rel: number | null;              // the release this copy was fetched after
+}
+
+const tail = (m: SeriesMap, n = 8): SeriesMap => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.slice(-n)]));
+const groupHash = (m: SeriesMap) => JSON.stringify(Object.keys(m).sort().map((k) => m[k].slice(-3).map((p) => [p.p, p.v])));
+
+async function loadSchedule(): Promise<ScheduleItem[]> {
+  return (await cached<ScheduleItem[]>('bea_schedule', 24 * HOUR, 'BEA schedule', async () => {
+    const r = await http('https://www.bea.gov/news/schedule/ics/online-calendar-subscription.ics');
+    return parseBeaIcs(await r.text());
+  }, (x) => x.length > 20)) ?? [];
+}
+
+async function fetchGroup(def: ReportDef, now: Date): Promise<SeriesMap> {
+  if (def.source === 'BLS') {
+    const y = now.getUTCFullYear();
+    const r = await http('https://api.bls.gov/publicAPI/v1/timeseries/data/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seriesid: def.series, startyear: String(y - 4), endyear: String(y) }),
+    }, 2, 30000);
+    const j = await r.json();
+    if (j.status !== 'REQUEST_SUCCEEDED') throw new Error(`BLS: ${j.status} ${(j.message ?? []).join(' ').slice(0, 120)}`);
+    return parseBls(j);
+  }
+  const ids = def.series.map((x) => `BEA/${x}`).join(',');
+  const r = await http(`https://api.db.nomics.world/v22/series?series_ids=${ids}&observations=1`, {}, 2, 30000);
+  return parseDbnomicsMulti(await r.json(), def.freq === 'Q' ? 40 : 96);
+}
+
+/** The most recent past release of this report in the last 36 hours, from the calendar or the BEA schedule. */
+function lastReleaseMs(def: ReportDef, events: CalEvent[], sched: ScheduleItem[], T: number): number | null {
+  let best: number | null = null;
+  const consider = (t: number) => { if (Number.isFinite(t) && t <= T && T - t < 36 * HOUR && (best === null || t > best)) best = t; };
+  for (const e of events) if (e.country === 'USD' && def.ff.includes(e.title)) consider(Date.parse(e.time));
+  if (def.bea) for (const x of sched) if (def.bea.test(x.title)) consider(Date.parse(x.time));
+  return best;
+}
+
+/** Fetch a report group on a slow baseline, and right after its release until the new figures appear. */
+async function loadGroup(def: ReportDef, events: CalEvent[], sched: ScheduleItem[], now: Date): Promise<{ p: GroupPayload | null; changed: boolean }> {
+  const key = `rep_${def.id}`;
+  const c = (await cacheGet<GroupPayload>([key]))[key];
+  const T = now.getTime();
+  const bls = def.source === 'BLS';
+  const source = bls ? 'BLS releases' : 'BEA releases';
+  const rel = lastReleaseMs(def, events, sched, T);
+  const age = c ? T - c.at : Infinity;
+  let due = age > (bls ? 12 : 6) * HOUR;
+  if (c && rel !== null && T >= rel + MIN) {
+    const since = T - rel;
+    if (c.v.rel !== rel) due = true;                                  // first look after this release
+    else if (c.v.hash === c.v.beforeHash && since < (bls ? 6 : 30) * HOUR) {
+      due = age > (since < (bls ? 40 * MIN : HOUR) ? 10 * MIN : HOUR);  // new figures not posted yet: retry, backing off
+    }
+  }
+  if (!due && c) { health[source] ??= { ok: true, at: new Date(c.at).toISOString() }; return { p: c.v, changed: false }; }
+  try {
+    const series = await fetchGroup(def, now);
+    const head = series[def.components[0].series[0]] ?? [];
+    const filled = Object.values(series).filter((v) => v.length > 0).length;
+    if (!head.length || filled < def.series.length * 0.8) throw new Error(`${def.short}: incomplete response (${filled}/${def.series.length})`);
+    const hash = groupHash(series);
+    const prev = c?.v ?? null;
+    let before = prev?.before ?? null, beforeHash = prev?.beforeHash ?? null, relSeen = prev?.rel ?? null;
+    if (prev && rel !== null && prev.rel !== rel) {
+      relSeen = rel;
+      if (c!.at < rel) { before = tail(prev.series); beforeHash = prev.hash; } else beforeHash = null;
+    } else if (prev && rel === null && prev.hash !== hash) { before = tail(prev.series); beforeHash = prev.hash; }
+    const p: GroupPayload = { series, latest: head[head.length - 1].p, hash, before, beforeHash, rel: relSeen };
+    await cachePut(key, p);
+    health[source] = { ok: true, at: now.toISOString() };
+    return { p, changed: !prev || prev.hash !== hash };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    errors.push(`${source}: ${msg}`);
+    health[source] = { ok: false, at: c ? new Date(c.at).toISOString() : null, note: msg.slice(0, 120) };
+    return { p: c?.v ?? null, changed: false };
+  }
+}
+
+async function loadGroups(events: CalEvent[], sched: ScheduleItem[], now: Date) {
+  const groups: Partial<Record<ReportId, GroupPayload>> = {};
+  let changed = false;
+  for (const def of REPORTS) {
+    const r = await loadGroup(def, events, sched, now);
+    if (r.p) groups[def.id] = r.p;
+    changed ||= r.changed;
+  }
+  return { groups, changed };
+}
+
+/** Core indicators every live run (skipped when markets are shut), for release-reaction checks. */
+async function recordTick(quotes: Record<string, LiveQuote>, now: Date) {
+  if (!metalsOpen(now)) return;
+  const q = (sym: string) => {
+    const x = quotes[sym];
+    const t = x?.time ? Date.parse(x.time) : NaN;
+    return x && Number.isFinite(t) && now.getTime() - t <= 20 * MIN ? x.last : null;
+  };
+  const row = { t: now, src: 'c', gold: q('XAU='), silver: q('XAG='), dxy: q('.DXY'), us10y: q('US10Y'), us2y: q('US2Y'), real10: q('US10YTIP'), spx: q('.SPX'), es: q('@SP.1'), vix: q('.VIX') };
+  if (Object.values(row).filter(isNum).length < 3) return;
+  await sql`insert into gold.ticks ${sql(row as any)} on conflict (t) do nothing`;
+}
+
+const BACKFILL: [string, string][] = [['GC=F', 'gold'], ['SI=F', 'silver'], ['DX-Y.NYB', 'dxy'], ['^TNX', 'us10y'], ['ES=F', 'es'], ['^VIX', 'vix']];
+
+/** Five days of 5-minute bars as ticks (src 'y'), for releases that came out while ticks were not being recorded. */
+async function backfill(): Promise<number> {
+  const byT = new Map<number, Record<string, number>>();
+  for (const [sym, f] of BACKFILL) {
+    try {
+      const r = await http(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=5m`);
+      for (const b of parseYahooBars(await r.json()).bars) { const row = byT.get(b[0]) ?? {}; row[f] = b[4]; byT.set(b[0], row); }
+    } catch (e) { errors.push(`backfill ${sym}: ${e instanceof Error ? e.message : e}`); }
+  }
+  const rows = [...byT.entries()].map(([t, v]) => {
+    const r: Record<string, unknown> = { t: new Date(t * 1000), src: 'y' };
+    for (const f of TICK_FIELDS) r[f] = isNum(v[f]) ? v[f] : null;
+    return r;
+  });
+  for (let i = 0; i < rows.length; i += 400) {
+    await sql`insert into gold.ticks ${sql(rows.slice(i, i + 400) as any, 't', 'src', ...TICK_FIELDS)} on conflict (t) do nothing`;
+  }
+  await cachePut('backfill_at', { n: rows.length });
+  return rows.length;
+}
+
+const compactAnalysis = (a: ReportCore) => ({
+  short: a.short, kind: a.kind, periodName: a.periodName, estimate: a.estimate, headline: a.headline, expected: a.expected,
+  components: a.components.map((x) => ({ id: x.id, value: x.value, consensus: x.consensus, s: x.s, revision: x.revision })),
+});
+
+async function reports(now: Date) {
+  const T = now.getTime();
+  const events = (await cacheGet<CalEvent[]>(['calendar_store'])).calendar_store?.v ?? [];
+  const sched = await loadSchedule();
+  const { groups, changed } = await loadGroups(events, sched, now);
+  const map: SeriesMap = {};
+  for (const g of Object.values(groups)) if (g) Object.assign(map, g.series);
+
+  const analyses: ReportCore[] = [];
+  for (const def of REPORTS) {
+    const g = groups[def.id];
+    if (!g) continue;
+    const a = analyzeReport(def, map, { events, schedule: sched, now, before: g.before });
+    if (a) analyses.push(a);
+  }
+
+  // the record: each release as first seen
+  for (const a of analyses) {
+    await sql`insert into gold.releases (report, sig, period, released_at, score, stance, analysis)
+              values (${a.id}, ${a.sig}, ${a.period}, ${a.releasedAt ? new Date(a.releasedAt) : null}, ${a.score}, ${a.stance}, ${sql.json(compactAnalysis(a) as any)})
+              on conflict (report, sig) do nothing`;
+    if (a.releasedAt) await sql`update gold.releases set released_at = ${new Date(a.releasedAt)} where report = ${a.id} and sig = ${a.sig} and released_at is null`;
+  }
+  await sql`update gold.releases set final = true where released_at is null and detected_at < now() - interval '3 days' and not final`;
+
+  // market reaction for releases still being watched
+  const open = await sql`select report, sig, released_at, stance, analysis from gold.releases where not final and released_at is not null order by released_at`;
+  if (open.length) {
+    const needFill = open.some((r: any) => { const R = new Date(r.released_at).getTime(); return T - R < 5 * 86400000 && T > R + 30 * MIN; });
+    if (needFill) {
+      for (const r of open) {
+        const R = new Date(r.released_at).getTime();
+        if (T - R >= 5 * 86400000 || T <= R + 30 * MIN) continue;
+        const n = (await sql`select count(*)::int as n from gold.ticks where t between ${new Date(R - 30 * MIN)} and ${new Date(R + 2 * HOUR)}`)[0].n;
+        const last = (await cacheGet<{ n: number }>(['backfill_at'])).backfill_at;
+        if (n < 5 && (!last || T - last.at > 6 * HOUR)) { await backfill(); break; }
+      }
+    }
+    const from = Math.min(...open.map((r: any) => new Date(r.released_at).getTime())) - HOUR;
+    const rows = await sql`select extract(epoch from t) * 1000 as t, src, ${sql(TICK_FIELDS as any)} from gold.ticks where t >= ${new Date(from)} order by t`;
+    const ticks: Tick[] = rows.map((r: any) => {
+      const v: Tick['v'] = {};
+      for (const f of TICK_FIELDS) v[f] = r[f] === null ? null : Number(r[f]);
+      return { t: Number(r.t), src: r.src, v };
+    });
+    const bv = (await cacheGet<{ ds: Dataset; asOf: Record<string, string | null> }>(['base'])).base?.v;
+    const base = bv ? { ds: bv.ds, asOf: bv.asOf } : null;
+    for (const r of open) {
+      const R = new Date(r.released_at).getTime();
+      const win = ticks.filter((k) => k.t >= R - HOUR && k.t <= R + 30 * HOUR);
+      const re = computeReaction(r.analysis.expected, new Date(R).toISOString(), win, base, now, r.stance === 'Balanced');
+      await sql`update gold.releases set reaction = ${sql.json(re as any)}, final = ${re.status === 'final'} where report = ${r.report} and sig = ${r.sig}`;
+    }
+  }
+
+  // publish
+  const recs = await sql`select report, sig, period, released_at, detected_at, score, stance, analysis, reaction from gold.releases
+                         order by coalesce(released_at, detected_at) desc limit 60`;
+  const bySig = new Map(recs.map((r: any) => [`${r.report}|${r.sig}`, r]));
+  const out: ReportAnalysis[] = analyses.map((a) => ({ ...a, reaction: (bySig.get(`${a.id}|${a.sig}`) as any)?.reaction as Reaction ?? null }));
+  const track: TrackRow[] = recs.filter((r: any) => REPORT[r.report as ReportId]).map((r: any) => ({
+    report: r.report, short: REPORT[r.report as ReportId].short, period: r.period, periodName: periodName(r.period), estimate: r.analysis?.estimate ?? null,
+    releasedAt: r.released_at ? new Date(r.released_at).toISOString() : null, score: Number(r.score), stance: r.stance,
+    verdict: r.reaction?.verdict ?? null, implied: r.reaction?.implied ?? null, window: r.reaction?.window ?? null,
+    moves: Object.fromEntries(CORE_KEYS.map((k) => [k, r.reaction ? primaryMove(r.reaction, k) : null])),
+  }));
+  const bundle: ReportsBundle = { v: 1, generatedAt: now.toISOString(), reports: out, track };
+  await upload('data/reports.json', bundle, 60);
+
+  // a one-line read of today's release for the live narrative
+  const recent = out.filter((a) => a.releasedAt && T - Date.parse(a.releasedAt) < 20 * HOUR).sort((a, b) => Date.parse(b.releasedAt!) - Date.parse(a.releasedAt!))[0];
+  const sgn = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
+  const text = recent
+    ? `${recent.periodName} ${recent.short} report read ${recent.stance.toLowerCase()} (${sgn(recent.score)}): ${recent.goldRead.toLowerCase()}${recent.reaction?.window ? `; market check: ${recent.reaction.verdict.toLowerCase()}` : ''}.`
+    : null;
+  await cachePut('release_brief', { text });
+
+  if (changed) await macro(now);
+}
+
 // ---------- entry ----------
 
 Deno.serve(async (req) => {
@@ -314,6 +523,8 @@ Deno.serve(async (req) => {
   try {
     if (task === 'daily') await daily(now);
     else if (task === 'macro') await macro(now);
+    else if (task === 'reports') await reports(now);
+    else if (task === 'backfill') await backfill();
     else await live(now);
     if (task !== 'live') {
       const stored = (await cacheGet<Health>(['health'])).health?.v ?? {};

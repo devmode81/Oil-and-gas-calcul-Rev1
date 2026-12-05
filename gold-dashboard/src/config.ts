@@ -2,6 +2,7 @@ export const DATA_BASE = 'https://ctcqnsyjowxlbegpctkm.supabase.co/storage/v1/ob
 
 export const POLL = {
   live: 60_000,
+  reports: 120_000,
   charts: 300_000,
   history: 300_000,
   daily: 600_000,

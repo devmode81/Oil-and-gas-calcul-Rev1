@@ -4,7 +4,7 @@
 //   3. averaged inside its factor group (related indicators share one vote),
 //   4. groups that have been moving in lock-step get an overlap discount so they are not double counted,
 //   5. the weighted result is a −100..+100 score; confidence is reported separately with its reasons.
-import { BIAS_THRESHOLD, IND, MODELS, Z_LOOKBACK, HORIZONS, type ChangeKind, type GroupDef, type GroupId, type HorizonId, type Metal, type ModelMember } from './registry.ts';
+import { BIAS_THRESHOLD, LEAN_THRESHOLD, IND, MODELS, Z_LOOKBACK, HORIZONS, type ChangeKind, type GroupDef, type GroupId, type HorizonId, type Metal, type ModelMember } from './registry.ts';
 import { clamp, isNum, pearson, round, finitePairs, type Num } from './util.ts';
 import type { Assessment, Bias, Composite, Dataset, Driver, GroupResult, MemberResult, Signal } from './types.ts';
 
@@ -74,6 +74,15 @@ export function zLevelSeries(x: Num[], look = Z_LOOKBACK, smooth = 1): Num[] {
 
 export const toSignal = (s: number | null, cut = 0.15): Signal => (s === null ? 'unknown' : s > cut ? 'bullish' : s < -cut ? 'bearish' : 'neutral');
 export const scoreToBias = (score: number): Bias => (score >= BIAS_THRESHOLD ? 'bullish' : score <= -BIAS_THRESHOLD ? 'bearish' : 'neutral');
+
+/** Five-step outlook: a bias beyond ±BIAS_THRESHOLD, a lean inside the neutral band beyond ±LEAN_THRESHOLD. */
+export function outlookOf(score: number): Composite['outlook'] {
+  if (score >= BIAS_THRESHOLD) return { label: 'Bullish', lean: null };
+  if (score <= -BIAS_THRESHOLD) return { label: 'Bearish', lean: null };
+  if (score >= LEAN_THRESHOLD) return { label: 'Neutral, bullish lean', lean: 'bullish' };
+  if (score <= -LEAN_THRESHOLD) return { label: 'Neutral, bearish lean', lean: 'bearish' };
+  return { label: 'Neutral', lean: null };
+}
 
 export function memberZ(ds: Dataset, m: ModelMember, h: number): Num[] {
   const x = ds.cols[m.id];
@@ -280,7 +289,7 @@ export function assessHorizon(ds: Dataset, metal: Metal, horizon: HorizonId, opt
   const opposing = all.filter((d) => Math.sign(d.contrib) === -supportSign).slice(0, 4);
 
   return {
-    horizon, score, bias, strength, confidence, confLabel: confLabel(confidence),
+    horizon, score, bias, outlook: outlookOf(score), strength, confidence, confLabel: confLabel(confidence),
     confParts: { agreement: round(agreement, 2), coverage: round(coverage, 2), freshness: round(freshness, 2), regime: round(regime, 2), confirmation: round(confirmation, 2) },
     confReasons, groups, counts, supportive, opposing, liquidityStress,
   };

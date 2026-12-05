@@ -75,7 +75,7 @@ describe('engine', () => {
   it('overlap discount shares weight between groups that move together', () => {
     const same = Array.from({ length: 300 }, (_, i) => Math.sin(i / 7));
     const other = Array.from({ length: 300 }, (_, i) => Math.cos(i / 3.1));
-    const scores: Record<string, Num[]> = { realYields: same, usd: same.map((v) => v * 0.9), fed: other, inflation: other.map((v) => -v), risk: other.map((v, i) => (i % 2 ? v : -v)), global: other.map(() => 0.1) };
+    const scores: Record<string, Num[]> = { realYields: same, usd: same.map((v) => v * 0.9), fed: other, inflation: other.map((v) => -v), risk: other.map((v, i) => (i % 2 ? v : -v)) };
     const ov = overlapDiscount(GOLD_MODEL, scores, 299);
     expect(ov.mult.realYields).toBeLessThan(0.7);
     expect(ov.mult.usd).toBeLessThan(0.7);
@@ -88,7 +88,7 @@ describe('engine', () => {
     expect(bt.dates.length).toBeGreaterThan(900);
     // contemporaneous relationship only: forward IC should be near zero, never strongly positive by construction
     expect(Math.abs(bt.stats.short.ic ?? 0)).toBeLessThan(0.15);
-    const re = rescore('gold', bt.groups.short, { realYields: 50, usd: 50, fed: 0, inflation: 0, risk: 0, global: 0 });
+    const re = rescore('gold', bt.groups.short, { realYields: 50, usd: 50, fed: 0, inflation: 0, risk: 0 });
     expect(re.length).toBe(bt.dates.length);
     const st = computeStats(re, bt.fwd.short, bt.groups.short);
     expect(st.n).toBeGreaterThan(800);
@@ -166,7 +166,9 @@ describe('pipeline', () => {
       calendar: [], fomc: [{ start: '2026-12-08', end: '2026-12-09', sep: true }], news: [], prev: null,
       bars: { gold: { h1, d1 }, silver: { h1, d1 } }, health: {},
     }, now);
-    expect(live.gold.horizons.short.groups.length).toBe(6);
+    expect(live.gold.horizons.short.groups.length).toBe(5);
+    expect(live.gold.horizons.short.outlook.label).toMatch(/Bullish|Bearish|Neutral/);
+    expect(live.narrative.gold.feeders).toBeInstanceOf(Array);
     expect(live.silver.horizons.short.groups.length).toBe(7);
     expect(live.narrative.gold.headline).toMatch(/^Gold: /);
     expect(live.eventRisk.level).not.toBe('Low');

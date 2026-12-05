@@ -87,6 +87,7 @@ export interface LiveInputs {
   prev: PrevReading | null;
   bars: { gold: { h1: Bar[]; d1: Bar[] }; silver: { h1: Bar[]; d1: Bar[] } };
   health: LiveBundle['health'];
+  release?: string | null;    // one-line read of the latest official release, when recent
 }
 
 export function buildLive(inp: LiveInputs, now: Date): LiveBundle {
@@ -121,8 +122,8 @@ export function buildLive(inp: LiveInputs, now: Date): LiveBundle {
     indicators, gold: goldA, silver: silverA, technical: tech, eventRisk: ev,
     calendar: upcoming, news: inp.news.slice(0, 30), why,
     narrative: {
-      gold: buildNarrative('gold', goldA, ds, readings, tech.gold, ev, inp.prev),
-      silver: buildNarrative('silver', silverA, ds, readings, tech.silver, ev, inp.prev),
+      gold: buildNarrative('gold', goldA, ds, readings, tech.gold, ev, inp.prev, inp.release ?? null),
+      silver: buildNarrative('silver', silverA, ds, readings, tech.silver, ev, inp.prev, inp.release ?? null),
     },
     previous: inp.prev, health: inp.health,
   };

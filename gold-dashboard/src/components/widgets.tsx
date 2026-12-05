@@ -30,14 +30,14 @@ export function BiasCard({ metal, live, compact = false }: { metal: Metal; live:
   const name = metal === 'gold' ? 'Gold' : 'Silver';
   return (
     <Card
-      title={`${name} fundamental bias`}
-      sub={HORIZONS.find((h) => h.id === hz)!.span}
+      title={`${name} fundamental outlook`}
+      sub={`${metal === 'gold' ? 'From the seven core indicators' : 'Core indicators plus silver\'s own factors'} · ${HORIZONS.find((h) => h.id === hz)!.span}`}
       right={<Seg value={hz} options={horizonOptions} onChange={setHz} label="Horizon" />}
     >
       <div className="row between" style={{ alignItems: 'flex-end', marginBottom: 14 }}>
         <div className="stack" style={{ gap: 6 }}>
-          <Pill signal={c.bias} lg>{cap(c.bias)}</Pill>
-          <span className="muted small">{c.bias === 'neutral' ? 'No clear macro lean' : `${cap(c.strength)} conviction`}</span>
+          <Pill signal={c.bias} lean={c.outlook.lean} lg>{c.outlook.label}</Pill>
+          <span className="muted small">{c.bias !== 'neutral' ? `${cap(c.strength)} conviction` : c.outlook.lean ? 'A lean, not enough to call a bias' : 'No clear macro lean'}</span>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div className="big num">{fmtSigned(c.score, 0)}</div>
@@ -139,6 +139,12 @@ export function WhyCard({ live }: { live: LiveBundle }) {
           {w.crossCcy.map((c) => <span className="chip num" key={c.ccy}>{c.ccy} {fmtSigned(c.pct, 2, '%')}</span>)}
         </div>
       </div>
+      {live.narrative.gold.release && (
+        <div style={{ marginTop: 14 }}>
+          <div className="label" style={{ marginBottom: 6 }}>Today's official release</div>
+          <p className="small" style={{ margin: 0 }}>{live.narrative.gold.release} <a className="link-btn" href="#/releases">Details</a></p>
+        </div>
+      )}
     </Card>
   );
 }
@@ -153,14 +159,20 @@ export function NarrativeCard({ live, metal }: { live: LiveBundle; metal: Metal 
       <p className="explain">{n.horizon}</p>
       <div className="grid" style={{ marginTop: 14 }}>
         <div className="c6">
-          <div className="label" style={{ marginBottom: 8 }}>Supporting the bias</div>
+          <div className="label" style={{ marginBottom: 8 }}>{bias === 'neutral' ? 'Pushing up' : 'Supporting the bias'}</div>
           {n.supportive.length ? <ul className="list small">{n.supportive.map((s) => <li key={s}><span className={`sig ${bias}`} />{s}</li>)}</ul> : <span className="small faint">—</span>}
         </div>
         <div className="c6">
-          <div className="label" style={{ marginBottom: 8 }}>Working against it</div>
+          <div className="label" style={{ marginBottom: 8 }}>{bias === 'neutral' ? 'Pushing down' : 'Working against it'}</div>
           {n.opposing.length ? <ul className="list small">{n.opposing.map((s) => <li key={s}><span className={`sig ${opp}`} />{s}</li>)}</ul> : <span className="small faint">—</span>}
         </div>
       </div>
+      {n.feeders?.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <div className="label" style={{ marginBottom: 6 }}>What fed the core moves</div>
+          <ul className="list small">{n.feeders.map((s) => <li key={s}><span className="sig neutral" />{s}</li>)}</ul>
+        </div>
+      )}
       <hr />
       <div className="grid">
         <div className="c6">

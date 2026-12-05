@@ -1,10 +1,10 @@
 // Fills the brief's "Why is Gold moving?" template from engine results, using qualified language.
-import { HORIZONS, IND, type Metal } from './registry.ts';
+import { FEEDERS, HORIZONS, IND, type Metal } from './registry.ts';
 import { isNum, round } from './util.ts';
-import { zChangeSeries } from './engine.ts';
+import { zChangeSeries, zLevelSeries } from './engine.ts';
+import { makeDescriber } from './readings.ts';
 import type { Assessment, Dataset, EventRisk, IndicatorReading, Narrative, PrevReading, TechSummary } from './types.ts';
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const signed = (v: number, d = 0) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}`;
 
 function typicalMove(ds: Dataset, id: string, h: number): number | null {
@@ -24,22 +24,24 @@ function typicalMove(ds: Dataset, id: string, h: number): number | null {
 
 export function buildNarrative(
   metal: Metal, a: Assessment, ds: Dataset, readings: Record<string, IndicatorReading>,
-  tech: TechSummary, ev: EventRisk, prev: PrevReading | null,
+  tech: TechSummary, ev: EventRisk, prev: PrevReading | null, release: string | null = null,
 ): Narrative {
   const name = metal === 'gold' ? 'Gold' : 'Silver';
   const c = a.horizons.short;
   const m = a.horizons.medium;
   const hs = HORIZONS[0], hm = HORIZONS[1];
-  const biasWord = c.bias === 'neutral' ? 'neutral / mixed' : c.bias;
   const leaning = c.groups.filter((g) => g.signal === c.bias).length;
-  const headline = `${name}: ${cap(biasWord)} (${signed(c.score)}), ${c.confLabel.toLowerCase()} confidence`;
+  const headline = `${name}: ${c.outlook.label} (${signed(c.score)}), ${c.confLabel.toLowerCase()} confidence`;
+  const basis = metal === 'gold' ? 'the seven core indicators' : 'the core rates, dollar and risk indicators plus silver\'s industrial and positioning factors';
 
   const assessment = c.bias === 'neutral'
-    ? `The ${hs.label.toLowerCase()} fundamental picture is mixed: no factor group dominates, so the model does not force a bias.`
-    : `The ${hs.label.toLowerCase()} fundamental bias is ${c.strength} ${c.bias}: ${leaning} of ${c.groups.length} factor groups lean ${c.bias}.`;
+    ? c.outlook.lean
+      ? `The ${hs.label.toLowerCase()} outlook from ${basis} is neutral with a ${c.outlook.lean} lean: the balance tilts ${c.outlook.lean === 'bullish' ? 'up' : 'down'}, but not enough to call a bias.`
+      : `The ${hs.label.toLowerCase()} outlook from ${basis} is neutral: no factor dominates, so the model does not force a bias.`
+    : `The ${hs.label.toLowerCase()} outlook from ${basis} is ${c.strength} ${c.bias}: ${leaning} of ${c.groups.length} factor groups lean ${c.bias}.`;
 
   const confidence = `${c.confLabel} (${c.confidence}/100)${c.confReasons.length ? `: ${c.confReasons.join('; ')}.` : '.'}`;
-  const horizon = `${hs.label} (${hs.span}). ${hm.label} (${hm.span}) reads ${m.bias === 'neutral' ? 'neutral' : m.bias} (${signed(m.score)}).`;
+  const horizon = `${hs.label} (${hs.span}). ${hm.label} (${hm.span}) reads ${m.outlook.label.toLowerCase()} (${signed(m.score)}).`;
 
   const supportive = c.supportive.map((d) => `${d.text} (${d.group})`);
   const opposing = c.opposing.map((d) => `${d.text} (${d.group})`);
@@ -91,5 +93,20 @@ export function buildNarrative(
   }
   if (metal === 'silver' && isNum(r('copper')?.value)) inval.push('A sharp reversal in copper and other industrial metals.');
 
-  return { headline, assessment, confidence, horizon, supportive, opposing, changed, confirmation, caveats, invalidation: inval };
+  // what fed the core moves: feeders with an unusual move over the short horizon
+  const describe = makeDescriber(ds);
+  const end = ds.dates.length - 1;
+  const fed: { z: number; txt: string }[] = [];
+  for (const f of FEEDERS) {
+    const a = ds.cols[f.id];
+    if (!a) continue;
+    const lvl = f.id === 'epu' || f.id === 'policy' || f.id === 'effr';
+    const z = lvl ? zLevelSeries(a, 252, f.id === 'epu' ? 20 : 1)[end] : zChangeSeries(a, hs.h, IND[f.id]?.chg ?? 'abs')[end];
+    if (!isNum(z) || Math.abs(z) < (lvl ? 1.25 : 1)) continue;
+    const into = f.feeds.map((id) => IND[id]?.short ?? id).join(' and ');
+    fed.push({ z: Math.abs(z), txt: `${describe(f.id, hs.h)}${into ? `: feeds ${into}` : ''}` });
+  }
+  const feeders = fed.sort((p, q) => q.z - p.z).slice(0, 3).map((x) => x.txt);
+
+  return { headline, assessment, confidence, horizon, supportive, opposing, changed, confirmation, caveats, invalidation: inval, feeders, release };
 }

@@ -156,7 +156,7 @@ function hexA(color: string, a: number): string {
 }
 
 /** Column chart for periodic releases: grey history, latest period emphasised, hover readout. */
-export function Columns({ points, height = 110, fmtV, label }: { points: { p: string; v: number }[]; height?: number; fmtV: (v: number) => string; label: (p: string) => string }) {
+export function Columns({ points, height = 110, fmtV, label, toned }: { points: { p: string; v: number }[]; height?: number; fmtV: (v: number) => string; label: (p: string) => string; toned?: boolean }) {
   const tip = useTip();
   if (!points.length) return <div style={{ height }} />;
   const vals = points.map((x) => x.v);
@@ -166,7 +166,7 @@ export function Columns({ points, height = 110, fmtV, label }: { points: { p: st
   return (
     <div style={{ position: 'relative', height }}>
       <div style={{ position: 'absolute', left: 0, right: 0, top: `${base}%`, height: 1, background: 'var(--axis)' }} />
-      <div className="cols" style={{ position: 'absolute', inset: 0 }} role="img" aria-label={`History of ${points.length} periods`}>
+      <div className={`cols ${toned ? 'toned' : ''}`} style={{ position: 'absolute', inset: 0 }} role="img" aria-label={`History of ${points.length} periods`}>
         {points.map((x, i) => {
           const h = (Math.abs(x.v) / span) * 100;
           const neg = x.v < 0;

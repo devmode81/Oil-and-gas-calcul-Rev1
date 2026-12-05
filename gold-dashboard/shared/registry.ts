@@ -2,7 +2,7 @@
 // Weights are hypotheses from the project brief. They are configurable here and testable on the History page.
 
 export type GroupId =
-  | 'realYields' | 'usd' | 'fed' | 'inflation' | 'risk' | 'global'
+  | 'realYields' | 'usd' | 'fed' | 'inflation' | 'risk'
   | 'industrial' | 'riskAppetite' | 'positioning';
 
 export type Metal = 'gold' | 'silver';
@@ -118,38 +118,63 @@ export interface GroupDef {
   explain: string;
 }
 
+// The fundamental outlook is derived from the seven core indicators only (DXY, US10Y, US02Y, DFII10, T10YIE, SPX, VIX).
+// US10Y is the sum of the real yield and breakeven inflation, so it counts through those two and is not scored again.
+// The brief's "global" 15% is spread pro rata; everything else (oil, CNY, credit, MOVE, uncertainty, positioning,
+// official releases) is a feeder that explains why the core indicators moved, not an extra vote.
 export const GOLD_MODEL: GroupDef[] = [
-  { id: 'realYields', name: 'Real yields', weight: 25, explain: 'Opportunity cost of holding gold.',
+  { id: 'realYields', name: 'Real yields', weight: 29, explain: 'DFII10: the opportunity cost of holding gold.',
     members: [{ id: 'real10', w: 1, dir: -1, transform: 'change' }] },
-  { id: 'usd', name: 'US dollar', weight: 25, explain: 'Gold is priced in dollars; a softer dollar makes it cheaper for the rest of the world.',
-    members: [{ id: 'dxy', w: 0.7, dir: -1, transform: 'change' }, { id: 'usdcnh', w: 0.3, dir: -1, transform: 'change' }] },
-  { id: 'fed', name: 'Fed expectations', weight: 15, explain: 'Expected path of policy rates.',
-    members: [{ id: 'us2y', w: 0.6, dir: -1, transform: 'change' }, { id: 'policy', w: 0.4, dir: -1, transform: 'level' }] },
-  { id: 'inflation', name: 'Inflation expectations', weight: 10, explain: 'Demand for a store of value.',
-    members: [{ id: 'be10', w: 0.6, dir: 1, transform: 'change' }, { id: 'fwd5y5y', w: 0.4, dir: 1, transform: 'change' }] },
-  { id: 'risk', name: 'Risk sentiment', weight: 10, explain: 'Haven demand. Context, not a mechanical rule.',
-    members: [
-      { id: 'vix', w: 0.35, dir: 1, transform: 'change' }, { id: 'spx', w: 0.25, dir: -1, transform: 'change' },
-      { id: 'credit', w: 0.25, dir: -1, transform: 'change' }, { id: 'move', w: 0.15, dir: 1, transform: 'change' }] },
-  { id: 'global', name: 'Global & geopolitics', weight: 15, explain: 'Uncertainty, energy shocks and speculative flows.',
-    members: [
-      { id: 'epu', w: 0.4, dir: 1, transform: 'level', levelSmooth: 20 }, { id: 'cftcGold', w: 0.35, dir: 1, transform: 'change' },
-      { id: 'oil', w: 0.25, dir: 1, transform: 'change' }] },
+  { id: 'usd', name: 'US dollar', weight: 29, explain: 'DXY: gold is priced in dollars; a softer dollar makes it cheaper for the rest of the world.',
+    members: [{ id: 'dxy', w: 1, dir: -1, transform: 'change' }] },
+  { id: 'fed', name: 'Fed expectations', weight: 18, explain: 'US02Y: the market\'s expected path of policy rates.',
+    members: [{ id: 'us2y', w: 1, dir: -1, transform: 'change' }] },
+  { id: 'inflation', name: 'Inflation expectations', weight: 12, explain: 'T10YIE: demand for a store of value.',
+    members: [{ id: 'be10', w: 1, dir: 1, transform: 'change' }] },
+  { id: 'risk', name: 'Risk sentiment', weight: 12, explain: 'VIX and S&P 500: haven demand. Context, not a mechanical rule.',
+    members: [{ id: 'vix', w: 0.5, dir: 1, transform: 'change' }, { id: 'spx', w: 0.5, dir: -1, transform: 'change' }] },
+];
+
+/** The seven core indicators in the brief's order, and how each enters the gold outlook. */
+export const CORE7: { id: string; via: GroupId | null; note: string }[] = [
+  { id: 'dxy', via: 'usd', note: 'Scored directly.' },
+  { id: 'us10y', via: null, note: 'Counted through the real yield and breakeven, its two parts.' },
+  { id: 'us2y', via: 'fed', note: 'Scored directly.' },
+  { id: 'real10', via: 'realYields', note: 'Scored directly.' },
+  { id: 'be10', via: 'inflation', note: 'Scored directly.' },
+  { id: 'spx', via: 'risk', note: 'Half of risk sentiment.' },
+  { id: 'vix', via: 'risk', note: 'Half of risk sentiment.' },
+];
+
+/** Feeders: tracked inputs that move the core indicators. Shown as explanation, never scored on top. */
+export const FEEDERS: { id: string; feeds: string[]; how: string }[] = [
+  { id: 'oil', feeds: ['be10'], how: 'Energy prices pass through to inflation expectations.' },
+  { id: 'fwd5y5y', feeds: ['be10'], how: 'Long-run inflation credibility.' },
+  { id: 'usdcnh', feeds: ['dxy'], how: 'Yuan strength weighs on the dollar and lifts Chinese buying power.' },
+  { id: 'eurusd', feeds: ['dxy'], how: 'The euro is 58% of DXY.' },
+  { id: 'usdjpy', feeds: ['dxy'], how: 'Yen and carry-trade flows.' },
+  { id: 'policy', feeds: ['us2y'], how: '2Y minus fed funds: cuts or hikes being priced.' },
+  { id: 'effr', feeds: ['us2y'], how: 'Where policy actually sits.' },
+  { id: 'move', feeds: ['vix', 'us10y'], how: 'Bond-market stress.' },
+  { id: 'credit', feeds: ['vix', 'spx'], how: 'Credit spreads lead equity stress.' },
+  { id: 'epu', feeds: ['vix'], how: 'Policy uncertainty drives haven demand.' },
+  { id: 'copper', feeds: ['be10', 'us10y'], how: 'Growth and reflation signal.' },
+  { id: 'cftcGold', feeds: [], how: 'Speculative flows into gold itself; context only.' },
 ];
 
 export const SILVER_MODEL: GroupDef[] = [
-  { id: 'realYields', name: 'Real yields', weight: 15, explain: 'Shared monetary driver with gold.',
+  { id: 'realYields', name: 'Real yields', weight: 15, explain: 'Shared monetary driver with gold (DFII10).',
     members: [{ id: 'real10', w: 1, dir: -1, transform: 'change' }] },
-  { id: 'usd', name: 'US dollar', weight: 20, explain: 'Dollar pricing.',
-    members: [{ id: 'dxy', w: 0.7, dir: -1, transform: 'change' }, { id: 'usdcnh', w: 0.3, dir: -1, transform: 'change' }] },
-  { id: 'fed', name: 'Fed expectations', weight: 10, explain: 'Policy path.',
-    members: [{ id: 'us2y', w: 0.6, dir: -1, transform: 'change' }, { id: 'policy', w: 0.4, dir: -1, transform: 'level' }] },
-  { id: 'inflation', name: 'Inflation expectations', weight: 10, explain: 'Store-of-value demand.',
-    members: [{ id: 'be10', w: 0.6, dir: 1, transform: 'change' }, { id: 'fwd5y5y', w: 0.4, dir: 1, transform: 'change' }] },
+  { id: 'usd', name: 'US dollar', weight: 20, explain: 'Dollar pricing (DXY).',
+    members: [{ id: 'dxy', w: 1, dir: -1, transform: 'change' }] },
+  { id: 'fed', name: 'Fed expectations', weight: 10, explain: 'Policy path (US02Y).',
+    members: [{ id: 'us2y', w: 1, dir: -1, transform: 'change' }] },
+  { id: 'inflation', name: 'Inflation expectations', weight: 10, explain: 'Store-of-value demand (T10YIE).',
+    members: [{ id: 'be10', w: 1, dir: 1, transform: 'change' }] },
   { id: 'industrial', name: 'Industrial demand', weight: 25, explain: 'Over half of silver demand is industrial: solar, electronics, EVs.',
     members: [{ id: 'copper', w: 0.6, dir: 1, transform: 'change' }, { id: 'tan', w: 0.4, dir: 1, transform: 'change' }] },
-  { id: 'riskAppetite', name: 'Risk appetite', weight: 10, explain: 'Silver trades more like a growth asset than gold does.',
-    members: [{ id: 'spx', w: 0.5, dir: 1, transform: 'change' }, { id: 'vix', w: 0.3, dir: -1, transform: 'change' }, { id: 'credit', w: 0.2, dir: 1, transform: 'change' }] },
+  { id: 'riskAppetite', name: 'Risk appetite', weight: 10, explain: 'Silver trades more like a growth asset than gold does (S&P 500, VIX).',
+    members: [{ id: 'spx', w: 0.5, dir: 1, transform: 'change' }, { id: 'vix', w: 0.5, dir: -1, transform: 'change' }] },
   { id: 'positioning', name: 'Positioning & value', weight: 10, explain: 'Speculative flows and relative value against gold.',
     members: [{ id: 'cftcSilver', w: 0.5, dir: 1, transform: 'change' }, { id: 'gsr', w: 0.5, dir: 1, transform: 'level' }] },
 ];
@@ -163,6 +188,7 @@ export const HORIZONS = [
 export type HorizonId = (typeof HORIZONS)[number]['id'];
 
 export const BIAS_THRESHOLD = 20;   // composite score (−100..100) beyond which we call a bias
+export const LEAN_THRESHOLD = 8;    // inside the neutral band, a score beyond ±8 is reported as a lean
 export const Z_LOOKBACK = 252;      // one trading year for z-score scaling
 
 // ---------- periodic official releases (Macro → Releases) ----------

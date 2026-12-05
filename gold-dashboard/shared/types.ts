@@ -1,6 +1,8 @@
 // Shapes of the JSON bundles the refresh function publishes and the web app reads.
 import type { GroupId, HorizonId, Metal } from './registry.ts';
 import type { Num } from './util.ts';
+import type { CoreKey, ReportCore, ReportId, Stance } from './reports.ts';
+import type { Reaction, Verdict } from './reactions.ts';
 
 export type Bias = 'bullish' | 'bearish' | 'neutral';
 export type Signal = 'bullish' | 'bearish' | 'neutral' | 'unknown';
@@ -67,6 +69,7 @@ export interface Composite {
   horizon: HorizonId;
   score: number;          // −100..100
   bias: Bias;
+  outlook: { label: 'Bullish' | 'Neutral, bullish lean' | 'Neutral' | 'Neutral, bearish lean' | 'Bearish'; lean: 'bullish' | 'bearish' | null };
   strength: 'weak' | 'moderate' | 'strong';
   confidence: number;     // 0..100
   confLabel: 'Low' | 'Medium' | 'High';
@@ -150,6 +153,8 @@ export interface Narrative {
   confirmation: string;
   caveats: string[];
   invalidation: string[];
+  feeders: string[];          // tracked inputs with unusual moves and the core indicator they feed
+  release: string | null;     // latest official release read, when recent
 }
 
 export interface PrevReading {
@@ -267,4 +272,32 @@ export interface HistoryBundle {
   v: 1;
   generatedAt: string;
   snapshots: Snapshot[];
+}
+
+// ---------- official-release intelligence (reports.json) ----------
+
+export interface ReportAnalysis extends ReportCore {
+  reaction: Reaction | null;
+}
+
+export interface TrackRow {
+  report: ReportId;
+  short: string;
+  period: string;
+  periodName: string;
+  estimate: string | null;
+  releasedAt: string | null;
+  score: number;
+  stance: Stance;
+  verdict: Verdict | null;
+  implied: number | null;
+  window: '30m' | '2h' | 'close' | null;
+  moves: Partial<Record<CoreKey, number | null>>;
+}
+
+export interface ReportsBundle {
+  v: 1;
+  generatedAt: string;
+  reports: ReportAnalysis[];
+  track: TrackRow[];
 }
