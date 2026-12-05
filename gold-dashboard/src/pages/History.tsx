@@ -34,7 +34,7 @@ export function History() {
   const w = weights && Object.keys(weights).every((k) => model.some((g) => g.id === k)) ? weights : Object.fromEntries(model.map((g) => [g.id, g.weight]));
   const custom = weights !== null && model.some((g) => w[g.id] !== g.weight);
 
-  const priceChart = useMemo<SeriesSpec[]>(() => bt ? [{ id: 'p', name: metal === 'gold' ? 'Gold (GLD)' : 'Silver (SLV)', kind: 'line', color: 'var(--gold)', data: seriesPts(bt.dates, bt.price), fmt: (v) => fmt(v, 2) }] : [], [bt, metal]);
+  const priceChart = useMemo<SeriesSpec[]>(() => bt ? [{ id: 'p', name: metal === 'gold' ? 'Gold (GLD)' : 'Silver (SLV)', kind: 'line', color: 'var(--gold-line)', data: seriesPts(bt.dates, bt.price), fmt: (v) => fmt(v, 2) }] : [], [bt, metal]);
 
   const customScore = useMemo(() => (bt && custom ? rescore(metal, bt.groups[hz], w) : null), [bt, custom, metal, hz, w]);
   const customStats = useMemo(() => (bt && customScore ? computeStats(customScore, bt.fwd[hz], bt.groups[hz]) : null), [bt, customScore, hz]);
