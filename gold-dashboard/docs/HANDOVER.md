@@ -1,0 +1,166 @@
+# Gold Intelligence: handover
+
+Status on 5 Dec 2026:
+
+- Live. The refresh runs every two minutes and every run so far has succeeded.
+- 21 automated tests pass.
+- The page loads through the permanent link with no console errors.
+
+## What changed from the original plan
+
+The original plan had seven areas, seven core indicators and a fixed weighting:
+
+| Factor | Weight |
+|---|---|
+| Real yields | 25 |
+| USD | 25 |
+| Fed | 15 |
+| Inflation expectations | 10 |
+| Risk | 10 |
+| Global | 15 |
+
+Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. The changes below fix weaknesses that would have made the score misleading.
+
+1. **No double counting of yields.**
+   - US10Y, DFII10 and T10YIE overlap: the nominal 10Y is the real yield plus breakeven inflation.
+   - The engine scores the real yield and breakeven separately. The nominal 10Y is shown but not scored again.
+   - The Fed group uses the 2-year yield and the 2Y − fed funds spread (what the market prices for policy), not the 10Y.
+2. **Comparable units.**
+   - Every driver's move over the horizon is divided by its typical move over the past year (a z-score), then capped at ±1.
+   - As a result, a 10 bp yield move and a 1% dollar move count on the same scale.
+3. **Correlation-aware weights.** When two groups have moved together over the past year (real yields and the dollar often do), their weights are shared. One story then can't be counted twice. The Engine page shows each group's weight before and after this adjustment.
+4. **Confidence separate from the score.**
+   - Agreement between groups: 30
+   - Data coverage: 20
+   - Freshness: 10
+   - Whether the usual relationships are holding right now: 20
+   - Whether the metal's own price confirms: 20
+
+   A strong score with broken relationships gets low confidence.
+5. **Regime awareness.**
+   - The textbook links break for long stretches. For example, gold rallied with high real yields in 2023–24 on central-bank buying.
+   - The History page plots the rolling 120-day correlation of each driver with gold.
+   - The engine marks each group as holding, weak or inverted.
+6. **Two horizons:**
+   - Short-term: 5-day moves, 1–2 weeks.
+   - Medium-term: 20-day moves, 1–3 months.
+7. **Kept separate, as asked:**
+   - Fundamental bias
+   - Technical momentum: EMA 9/20/50/200, RSI 14 and MACD on 1H, 4H, daily and weekly charts.
+   - Event risk: high-impact US releases and FOMC decisions.
+   - Each has its own card. None feeds the others.
+8. **Silver has its own model:**
+
+   | Factor | Weight |
+   |---|---|
+   | Real yields | 15 |
+   | Dollar | 20 |
+   | Fed | 10 |
+   | Inflation | 10 |
+   | Industrial demand (copper, solar equities) | 25 |
+   | Risk appetite | 10 |
+   | Positioning and value (CFTC, gold/silver ratio) | 10 |
+
+9. **"Why is gold moving?"**
+   - Compares today's gold move with today's driver moves.
+   - Also checks gold in euro, yen and yuan terms. If gold is up in every currency, the move is demand for gold, not only a weaker dollar.
+10. **Invalidation levels.** Every assessment states what would change the view: the real yield and DXY levels one typical weekly move away, and the daily 50-EMA.
+11. **Liquidity-stress override.** If the VIX is above 30 and jumped sharply while the metal falls, the card warns that forced selling can override the macro picture (March 2020 style).
+12. **Honest backtest.**
+    - The History page scores every day using only data public at that close. Treasury, fed funds and uncertainty data are lagged a day; CFTC data is taken from its Friday release.
+    - It reports four things: rank correlation with the next move, hit rates against the base rate, misses, and which groups have led.
+    - The weight lab replays the same history with your own weights.
+    - Short-term rank correlation is about +0.05 for gold and medium-term about +0.12: modest and positive. Treat the bias as context, as the dashboard says, not as a signal.
+13. **Saved readings.** Every 30 minutes the live reading is saved, so the dashboard's own calls build up a track record (History → Saved readings).
+
+## Datapoints added
+
+These come on top of the seven core series:
+
+- **Rates and Fed:** 5y5y forward inflation, 2s10s curve, 2Y − fed funds, effective fed funds, target range, FOMC dates with projection meetings.
+- **Risk:** MOVE (bond volatility), credit appetite (high-yield vs Treasuries), GVZ (gold volatility).
+- **FX:** USD/CNY (China is the largest physical buyer), EUR/USD, USD/JPY.
+- **Commodities:** WTI, Brent, copper, copper/gold ratio, solar equities (silver's industrial demand).
+- **Gold market:** gold miners (GDX), gold/silver ratio, gold and silver futures, CFTC managed-money positioning for gold and silver.
+- **Uncertainty:** economic policy uncertainty (daily).
+- **Alternatives:** bitcoin.
+- **Periodic US releases** (as requested), each with up to three years of history, the change from the prior period, the surprise against forecast and the next release date:
+  - nonfarm payrolls, unemployment rate, average hourly earnings, participation rate, JOLTS openings
+  - CPI, core CPI, PPI
+  - PCE, core PCE
+  - real GDP, fed funds
+
+## Data sources
+
+The interface carries no source labels (per the brief). They are listed here for maintenance.
+
+| Data | Source | Refresh |
+|---|---|---|
+| Live quotes (spot metals, yields, DXY, indices, FX, futures) | CNBC quote service | every run (2 min) |
+| Daily history, 5 years | Yahoo Finance | 30 min |
+| Intraday and daily candles (GC=F, SI=F) | Yahoo Finance chart | 2 min / 10 min / 60 min |
+| Nominal and real Treasury yield curves | US Treasury daily CSVs | 30 min |
+| Effective fed funds and target range | New York Fed | 3 h |
+| Economic policy uncertainty | policyuncertainty.com daily CSV | 6 h |
+| Futures positioning | CFTC disaggregated report (public API) | 6 h |
+| Jobs, earnings, CPI, PPI, JOLTS | BLS public API v1 (no key) | 6 h |
+| PCE, core PCE, GDP | BEA tables via DBnomics | 12 h |
+| Economic calendar and forecasts | ForexFactory weekly feed | 30 min |
+| FOMC dates | Federal Reserve calendar page | 24 h |
+| Headlines | Google News RSS, local retail-price pages filtered out | 10 min |
+
+Each source is cached in `gold.cache`. When a fetch fails, the last good copy is used, so one bad source never blanks the page.
+
+Some sources were deliberately not used:
+
+- **SPDR GLD holdings file:** its terms prohibit redistribution.
+- **FRED:** blocked from Supabase's servers. The Treasury, New York Fed and policy-uncertainty sources above carry the same series.
+- **Rejected as unreliable or stale:** GDELT, Stooq, the BLS consumer-sentiment series, ISM/China PMI mirrors and the weekly claims file.
+
+## Hosting decisions
+
+- **Vercel:** the connected account is not allowed to create projects (the API refused), so the build could not go there without your input.
+- **aweshell.ai:** free static hosting whose links expire unless claimed into an account. It cannot run the two-minute data refresh, which browsers cannot do themselves because the data sites block cross-site requests.
+- **A new Supabase project:** refused by the API, the same as Vercel.
+- **Chosen setup:**
+  - The approved existing project, isolated: the `gold` schema, the `gold-dashboard` bucket, the `gold-refresh` function, `gold-*` cron jobs and the `GOLD_REFRESH_KEY` secret. The existing `manna_*` tables and everything else are untouched.
+  - The page itself is served by githack from a commit-pinned file in this public repo.
+  - That page loads the current app build from storage, so the link stays the same when the UI changes.
+
+## Free-tier budget
+
+| Resource | Use |
+|---|---|
+| Function invocations | about 23k a month (limit 500k). Each run takes 1–6 s, mostly waiting on the network. |
+| Database | well under 50 MB. Cache rows are replaced in place, readings take about 17k rows a year, and the run log is pruned after 7 days. |
+| Bandwidth | data is compressed (live data about 24 KB). The page revalidates with ETags and only polls while visible. A tab left open 8 hours a day uses roughly 0.4 GB a month (limit 5 GB). |
+| Project pausing | Supabase pauses free projects with no activity. The two-minute schedule and the page's requests keep it active. If it is ever paused, restoring it in the Supabase dashboard brings everything back. |
+
+## Maintenance
+
+- **Check health:**
+
+  ```sql
+  select task, ok, ms, ran_at, errors from gold.runs order by id desc limit 20;
+  ```
+
+- **Run a task by hand:**
+
+  ```sql
+  select gold.invoke('live');   -- or 'daily', 'macro'
+  ```
+
+- **Change the model:**
+  1. Edit `shared/registry.ts` (indicators, groups, weights, releases).
+  2. Run `npm test`.
+  3. Run `npm run deploy`, then `npm run publish:app`.
+- **Remove everything:** run `npm run teardown`. It runs `supabase/sql/teardown.sql`, empties and deletes the bucket, and deletes the function and its secret.
+
+## Known limits
+
+- **Quote delays.** Live quotes come from public feeds and can lag by a few minutes; the free ForexFactory feed has no actuals.
+  - Calendar actuals are filled from the official releases where they match: payrolls, unemployment, earnings and JOLTS.
+  - Other events show forecast and previous only.
+- **Next-release dates.** Release cards show the next date only once that week's calendar is published.
+- **Treasury basis.** Treasury curves post after the close. During the day, the live yield is the last official print plus today's market change, so the two methodologies never show up as a fake move.
+- **Weekends.** Spot ticks over the weekend are assigned to Friday, and day changes fall back to Friday's session.

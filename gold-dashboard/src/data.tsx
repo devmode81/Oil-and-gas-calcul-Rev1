@@ -15,9 +15,9 @@ export interface Bundles {
 const Ctx = createContext<Bundles>({ live: null, charts: null, daily: null, macro: null, history: null, error: null, lastFetch: 0 });
 export const useData = () => useContext(Ctx);
 
-async function getJson<T>(name: string, every: number): Promise<T> {
-  const bucket = Math.floor(Date.now() / Math.min(every, 60_000));
-  const r = await fetch(`${DATA_BASE}${name}.json?t=${bucket}`, { cache: 'no-cache' });
+// `no-cache` revalidates with the ETag, so an unchanged file costs a tiny 304 instead of a download.
+async function getJson<T>(name: string): Promise<T> {
+  const r = await fetch(`${DATA_BASE}${name}.json`, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   return r.json() as Promise<T>;
 }
@@ -33,7 +33,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const timers: number[] = [];
     const load = async (key: Key) => {
       try {
-        const v = await getJson<{ generatedAt: string }>(key, POLL[key]);
+        const v = await getJson<{ generatedAt: string }>(key);
         if (!alive) return;
         if (stamps.current[key] === v.generatedAt) { setState((s) => ({ ...s, error: null, lastFetch: Date.now() })); return; }
         stamps.current[key] = v.generatedAt;

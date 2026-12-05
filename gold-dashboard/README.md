@@ -1,0 +1,49 @@
+# Gold Intelligence
+
+A live gold and silver macro dashboard. It keeps three things separate: the fundamental bias, technical momentum and event risk. It refreshes on its own every two minutes, costs nothing to run and needs no login to view.
+
+**Link:** https://rawcdn.githack.com/devmode81/Oil-and-gas-calcul-Rev1/04adf017f8d033bc73d858f6d3d62ce6790e163d/gold-dashboard/shell/index.html
+
+The link never changes. UI updates are published to storage, and an open page picks them up automatically.
+
+## Pages
+
+| Page | What it shows |
+|---|---|
+| Command Centre | Gold price, short- and medium-term bias with confidence, technical momentum, event risk, "why is gold moving?", core drivers (DXY, US10Y, US02Y, real 10Y, breakeven 10Y, S&P 500, VIX), assessment and invalidation levels, headlines |
+| Macro | Real/breakeven/nominal yield split, Fed target and next decision, dollar and risk gauges, and the history of jobs, earnings, inflation, GDP and policy-rate releases with surprise against forecast |
+| Calendar | This week's releases in local time, with actuals filled in, plus FOMC meeting dates |
+| Global | FX, commodities, policy uncertainty, futures positioning for gold and silver, filtered news flow |
+| Gold & Silver | Candles on 15m/1H/4H/daily with EMA 20/50/200, a timeframe table, related markets, and each metal's own model |
+| Engine | Every factor group and driver: weights, the overlap adjustment, readings, points, recent fit, and the confidence breakdown |
+| History | Look-ahead-safe backtest, a weight lab, the rolling relationships, and readings saved every 30 minutes |
+
+## How it runs
+
+```
+pg_cron (every 2 min / 30 min / 6 h)
+  → Edge Function gold-refresh (fetch sources, cache in schema `gold`, run the engine in shared/)
+  → public storage bucket gold-dashboard/data/*.json
+  ← web page (shell/index.html via githack) loads app from gold-dashboard/app/, polls the JSON
+```
+
+Everything sits inside the existing Supabase project and is kept separate from the rest of it:
+
+- the `gold` schema
+- the `gold-dashboard` bucket
+- the `gold-refresh` function
+- the `gold-*` cron jobs
+- the `GOLD_REFRESH_KEY` secret
+
+## Commands
+
+```bash
+npm install
+npm test                # parser and engine tests
+npm run dev             # local UI against the live data
+SUPABASE_ACCESS_TOKEN=… npm run deploy        # schema, schedules, bucket, function (idempotent)
+SUPABASE_ACCESS_TOKEN=… npm run publish:app   # build and publish the UI (link unchanged)
+SUPABASE_ACCESS_TOKEN=… npm run teardown      # remove everything listed above
+```
+
+Design notes, data sources and the decision log are in [docs/HANDOVER.md](docs/HANDOVER.md).
