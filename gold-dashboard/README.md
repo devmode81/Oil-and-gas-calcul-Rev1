@@ -27,7 +27,7 @@ The link never changes, and the page is the same one kept in `shell/` (the earli
 pg_cron (live every 2 min, reports every 5 min, daily 30 min, schedule hourly, macro 6 h)
   → Edge Function gold-refresh (fetch sources, cache in schema `gold`, run the engine in shared/)
   → public storage bucket gold-dashboard/data/*.json
-  ← web page (shell/index.html via githack) loads app from gold-dashboard/app/, polls the JSON
+  ← web page (shell/index.html on Netlify / Cloudflare Pages) loads the app from gold-dashboard/app/, polls the JSON
 ```
 
 Everything sits inside the existing Supabase project and is kept separate from the rest of it:
@@ -42,7 +42,7 @@ Everything sits inside the existing Supabase project and is kept separate from t
 
 ```bash
 npm install
-npm test                # parser, engine, report, reaction and schedule tests (44)
+npm test                # parser, engine, report, reaction, schedule and scorecard tests (50)
 npm run dev             # local UI against the live data
 SUPABASE_ACCESS_TOKEN=… npm run deploy        # schema, schedules, bucket, function (idempotent)
 SUPABASE_ACCESS_TOKEN=… npm run publish:app   # build and publish the UI (link unchanged)
