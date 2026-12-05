@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DATA_BASE, POLL } from './config';
 import type { ChartsBundle, DailyBundle, HistoryBundle, LiveBundle, MacroBundle, ReportsBundle } from '../shared/types.ts';
+import type { ScheduleBundle } from '../shared/schedule.ts';
 
 export interface Bundles {
   live: LiveBundle | null;
@@ -9,11 +10,12 @@ export interface Bundles {
   macro: MacroBundle | null;
   history: HistoryBundle | null;
   reports: ReportsBundle | null;
+  schedule: ScheduleBundle | null;
   error: string | null;
   lastFetch: number;
 }
 
-const EMPTY: Bundles = { live: null, charts: null, daily: null, macro: null, history: null, reports: null, error: null, lastFetch: 0 };
+const EMPTY: Bundles = { live: null, charts: null, daily: null, macro: null, history: null, reports: null, schedule: null, error: null, lastFetch: 0 };
 const Ctx = createContext<Bundles>(EMPTY);
 export const useData = () => useContext(Ctx);
 

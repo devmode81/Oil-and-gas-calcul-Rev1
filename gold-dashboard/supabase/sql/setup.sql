@@ -81,6 +81,7 @@ select cron.schedule('gold-live',  '*/2 * * * *',  $$select gold.invoke('live')$
 select cron.schedule('gold-daily', '7,37 * * * *', $$select gold.invoke('daily')$$);
 select cron.schedule('gold-macro', '13 */6 * * *', $$select gold.invoke('macro')$$);
 select cron.schedule('gold-reports', '1-59/5 * * * *', $$select gold.invoke('reports')$$);
+select cron.schedule('gold-schedule', '19 * * * *', $$select gold.invoke('schedule')$$);
 select cron.schedule('gold-prune', '41 3 * * *',
   $$delete from gold.runs where ran_at < now() - interval '7 days';
     delete from gold.snapshots where taken_at < now() - interval '3 years';

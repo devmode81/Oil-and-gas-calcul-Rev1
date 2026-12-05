@@ -3,7 +3,7 @@
 Status on 5 Dec 2026:
 
 - Live. The refresh runs every two minutes and every run so far has succeeded.
-- 33 automated tests pass.
+- 44 automated tests pass.
 - The page loads through the permanent link with no console errors.
 
 ## What changed from the original plan
@@ -84,6 +84,15 @@ Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. 
     - After each release, the expected direction of the 2Y, 10Y, real 10Y, DXY and gold is compared with the actual move at +30 minutes, +2 hours and the New York close (close-to-close official yields once posted).
     - Verdict: Consistent, Partly consistent, Mixed, Inconsistent, Muted, As expected (for balanced readings), Bigger than implied. The market's own implied read is shown next to the report's.
     - Every release, its score and its reaction are stored in `gold.releases` and listed in the track record.
+16. **Year-ahead release calendar (Calendar → Next 12 months).**
+    - Sources, rebuilt every hour into `data/schedule.json`:
+      - BEA's published calendar (GDP, PCE, trade), Census's indicator calendar (retail sales, durable goods, housing starts, new home sales) and the Federal Reserve's FOMC calendar, each re-read at least daily;
+      - fixed timing rules for weekly jobless claims (Thursday 8:30 ET, Wednesday when Thursday is a holiday), ISM manufacturing and services (first and third business day, 10:00 ET), FOMC minutes (three weeks after each decision) and the Beige Book (two weeks before each meeting);
+      - BLS releases (payrolls, CPI, PPI, JOLTS, employment cost index) from the bureau's usual timing, marked "estimated", because the BLS website refuses automated requests.
+    - Every hour the schedule is checked against the weekly calendar feed. It confirms or corrects times (this is how estimated BLS dates become exact in the week they fall due), adds forecasts and actuals, and adds US events no calendar covers, such as testimony.
+    - Any date that changes is flagged "moved from …" for 30 days.
+    - Impact: High = payrolls, CPI, PCE, advance GDP, FOMC decisions; Medium = PPI, JOLTS, ECI, retail sales, claims, ISM, later GDP estimates, FOMC minutes; Low = housing, durable goods, trade, import prices, Beige Book.
+17. **Coming up (Command Centre).** Releases due within three days appear with their impact colour and a countdown. After release they show the report's reading and market check, and leave the strip three hours after release. High-impact releases stay until the New York close of the release day, because that is when the market check on them is complete.
 13. **Saved readings.** Every 30 minutes the live reading is saved, so the dashboard's own calls build up a track record (History → Saved readings).
 
 ## Datapoints added
@@ -161,7 +170,7 @@ Some sources were deliberately not used:
 - **Run a task by hand:**
 
   ```sql
-  select gold.invoke('live');   -- or 'daily', 'macro', 'reports', 'backfill'
+  select gold.invoke('live');   -- or 'daily', 'macro', 'reports', 'schedule', 'backfill'
   select report, period, score, stance, reaction->>'verdict' from gold.releases order by released_at desc;
   ```
 
@@ -179,4 +188,5 @@ Some sources were deliberately not used:
 - **Next-release dates.** Release cards show the next date only once that week's calendar is published.
 - **Treasury basis.** Treasury curves post after the close. During the day, the live yield is the last official print plus today's market change, so the two methodologies never show up as a fake move.
 - **Reaction windows.** No free intraday 2-year yield exists, so the 2Y and real 10Y are checked on official close-to-close data; the verdict stays partial until those post. Reports released before tracking began show "Not tracked".
+- **BLS dates.** The BLS website blocks automated requests, so BLS dates beyond the current week are estimates from the bureau's usual timing (payrolls by its fixed rule are usually exact; CPI and PPI can be a day or two off) until the weekly calendar confirms them. To make them exact a year ahead, the BLS schedule would need to be read from a source that allows automated access.
 - **Weekends.** Spot ticks over the weekend are assigned to Friday, and day changes fall back to Friday's session.

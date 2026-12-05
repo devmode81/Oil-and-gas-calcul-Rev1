@@ -1,6 +1,7 @@
 // Supabase Edge Function: fetches sources, caches them in the isolated `gold` schema, runs the shared
 // engine and publishes JSON bundles to the public `gold-dashboard` storage bucket.
 // Invoked by pg_cron: ?task=live (every 2 min), ?task=reports (every 5 min), ?task=daily (every 30 min), ?task=macro (every 6 h).
+// ?task=schedule (hourly) rebuilds the year-ahead release calendar.
 // ?task=backfill fills recent intraday ticks from bars after a gap (also triggered automatically by reports).
 import postgres from 'npm:postgres@3.4.5';
 import {
@@ -14,6 +15,10 @@ import { INDICATORS } from '../../../shared/registry.ts';
 import { CORE_KEYS, REPORT, REPORTS, analyzeReport, periodName, type ReportCore, type ReportDef, type ReportId, type ScheduleItem, type SeriesMap } from '../../../shared/reports.ts';
 import { computeReaction, primaryMove, TICK_FIELDS, type Reaction, type Tick } from '../../../shared/reactions.ts';
 import { isNum, round } from '../../../shared/util.ts';
+import {
+  blsEstimates, buildSchedule, claimsEvents, fedEvents, fromPublished, ismEvents, parseIcs, parseScheduleRows,
+  type Agency, type RawItem, type ScheduleBundle, type SchedEvent, type SourceStatus,
+} from '../../../shared/schedule.ts';
 import type { Bar, CalEvent, Dataset, HistoryBundle, LiveBundle, LiveQuote, MacroBundle, NewsItem, PrevReading, ReportAnalysis, ReportsBundle, Snapshot, TrackRow } from '../../../shared/types.ts';
 
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -512,6 +517,60 @@ async function reports(now: Date) {
   if (changed) await macro(now);
 }
 
+// ---------- schedule task: the year-ahead release calendar ----------
+
+const textOf = (html: string) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** One publisher calendar: tries each URL, keeps the releases we track, caches the last good copy for 12 h. */
+async function publisher(key: string, name: string, agency: Agency, urls: string[], now: Date): Promise<{ ev: SchedEvent[]; st: SourceStatus }> {
+  const ev = await cached<SchedEvent[]>(key, 12 * HOUR, name, async () => {
+    const found: SchedEvent[] = [];
+    const notes: string[] = [];
+    for (const url of urls) {
+      try {
+        const r = await http(url, { headers: { Accept: 'text/html,text/calendar,*/*', 'Accept-Language': 'en-US,en;q=0.9' } });
+        const body = await r.text();
+        const items: RawItem[] = /BEGIN:VCALENDAR/.test(body) ? parseIcs(body) : parseScheduleRows(body);
+        const got = fromPublished(items, agency);
+        if (!got.length) notes.push(`${url}: ${items.length} rows, 0 tracked; sample: ${(items.slice(0, 4).map((i) => i.title).join(' / ') || textOf(body).slice(0, 300))}`);
+        for (const e of got) if (!found.some((f) => f.id === e.id)) found.push(e);
+      } catch (e) { notes.push(`${url}: ${e instanceof Error ? e.message : e}`); }
+    }
+    if (!found.length) throw new Error(notes.join(' | ').slice(0, 900));
+    return found;
+  }, (x) => x.length > 0) ?? [];
+  const h = health[name];
+  const future = ev.filter((e) => Date.parse(e.time) > now.getTime() - 7 * 86400e3);
+  return { ev: future, st: { id: key, name, ok: !!h?.ok, count: future.length, through: ev.length ? ev[ev.length - 1].time : null, checked: h?.at ?? null, ...(h?.note ? { note: h.note } : {}) } };
+}
+
+async function schedule(now: Date) {
+  // The BLS site refuses automated requests, so BLS dates come from the bureau's usual timing (blsEstimates) and are
+  // confirmed by the weekly calendar in the week they fall due.
+  const census = await publisher('sched_census', 'Census indicator calendar', 'Census', ['https://www.census.gov/economic-indicators/calendar-listview.html'], now);
+  const beaItems = await loadSchedule();
+  const bea = fromPublished(beaItems, 'BEA').filter((e) => Date.parse(e.time) > now.getTime() - 7 * 86400e3);
+  const beaSt: SourceStatus = { id: 'sched_bea', name: 'BEA release calendar', ok: !!health['BEA schedule']?.ok, count: bea.length, through: beaItems.length ? beaItems[beaItems.length - 1].time : null, checked: health['BEA schedule']?.at ?? null };
+
+  const fc = (await cacheGet<ReturnType<typeof parseFomc>>(['fomc'])).fomc;
+  let fomc = fc?.v;
+  if (!fomc?.length) fomc = await cached('fomc', 24 * HOUR, 'FOMC calendar', async () => parseFomc(await (await http('https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm')).text()), (x) => x.length >= 8) ?? [];
+  const fedSt: SourceStatus = { id: 'sched_fed', name: 'Federal Reserve FOMC calendar', ok: fomc.length > 0, count: fomc.length, through: fomc.length ? fomc[fomc.length - 1].end + 'T19:00:00Z' : null, checked: fc ? new Date(fc.at).toISOString() : now.toISOString() };
+
+  const weekly = (await cacheGet<CalEvent[]>(['calendar_store'])).calendar_store?.v ?? [];
+
+  const from = new Date(now.getTime() - 7 * 86400e3), to = new Date(now.getTime() + 380 * 86400e3);
+  const rules = [...fedEvents(fomc), ...claimsEvents(from, to), ...ismEvents(from, to), ...blsEstimates(from, to)];
+  const prev = (await cacheGet<Record<string, { time: string; basis?: SchedEvent['basis']; moved?: SchedEvent['moved'] }>>(['schedule_prev'])).schedule_prev?.v ?? {};
+  const events = buildSchedule({ published: [...bea, ...census.ev], rules, weekly, prev, now });
+  await cachePut('schedule_prev', { ...prev, ...Object.fromEntries(events.map((e) => [e.id, { time: e.time, basis: e.basis, ...(e.moved ? { moved: e.moved } : {}) }])) });
+
+  const ruleSt: SourceStatus = { id: 'sched_rule', name: 'BLS, claims, ISM, minutes and Beige Book timing rules', ok: true, count: rules.length, through: to.toISOString(), checked: now.toISOString() };
+  const weeklySt: SourceStatus = { id: 'sched_weekly', name: 'Weekly calendar check', ok: weekly.length > 0, count: weekly.filter((w) => w.country === 'USD').length, through: weekly.length ? weekly.map((w) => new Date(Date.parse(w.time)).toISOString()).sort().pop()! : null, checked: now.toISOString() };
+  const bundle: ScheduleBundle = { v: 1, generatedAt: now.toISOString(), through: to.toISOString(), sources: [beaSt, census.st, fedSt, ruleSt, weeklySt], events };
+  await upload('data/schedule.json', bundle, 300);
+}
+
 // ---------- entry ----------
 
 Deno.serve(async (req) => {
@@ -525,6 +584,7 @@ Deno.serve(async (req) => {
     else if (task === 'macro') await macro(now);
     else if (task === 'reports') await reports(now);
     else if (task === 'backfill') await backfill();
+    else if (task === 'schedule') await schedule(now);
     else await live(now);
     if (task !== 'live') {
       const stored = (await cacheGet<Health>(['health'])).health?.v ?? {};

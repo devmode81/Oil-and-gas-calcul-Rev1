@@ -10,10 +10,10 @@ The link never changes. UI updates are published to storage, and an open page pi
 
 | Page | What it shows |
 |---|---|
-| Command Centre | Gold price, short- and medium-term fundamental outlook (bullish / bearish / neutral with a bullish or bearish lean, from the seven core indicators) with confidence, technical momentum, event risk, "why is gold moving?", core drivers (DXY, US10Y, US02Y, real 10Y, breakeven 10Y, S&P 500, VIX), assessment and invalidation levels, headlines |
+| Command Centre | A **Coming up** strip of releases due within three days (colour-coded by impact; kept three hours after release, high-impact until the New York close). Gold price, short- and medium-term fundamental outlook (bullish / bearish / neutral with a bullish or bearish lean, from the seven core indicators) with confidence, technical momentum, event risk, "why is gold moving?", core drivers (DXY, US10Y, US02Y, real 10Y, breakeven 10Y, S&P 500, VIX), assessment and invalidation levels, headlines |
 | Macro | Real/breakeven/nominal yield split, Fed target and next decision, dollar and risk gauges, and the history of jobs, earnings, inflation, GDP and policy-rate releases with surprise against forecast |
 | Releases | Jobs, CPI, PPI, JOLTS, PCE and GDP read component by component (not just the headline), scored dovish/hawkish for gold, then checked against how the seven core indicators actually moved: consistent, mixed or inconsistent. Track record of past releases |
-| Calendar | This week's releases in local time, with actuals filled in, plus FOMC meeting dates |
+| Calendar | This week's releases with forecasts and actuals, and a **Next 12 months** view of every relevant official release, colour-coded by market impact (red high, yellow medium, grey low), with moved dates flagged |
 | Global | FX, commodities, policy uncertainty, futures positioning for gold and silver, filtered news flow |
 | Gold & Silver | Candles on 15m/1H/4H/daily with EMA 20/50/200, a timeframe table, related markets, and each metal's own model |
 | Engine | The seven core indicators and their points, the feeders that move them, every factor group: weights, the overlap adjustment, readings, points, recent fit, and the confidence breakdown |
@@ -22,7 +22,7 @@ The link never changes. UI updates are published to storage, and an open page pi
 ## How it runs
 
 ```
-pg_cron (live every 2 min, reports every 5 min, daily 30 min, macro 6 h)
+pg_cron (live every 2 min, reports every 5 min, daily 30 min, schedule hourly, macro 6 h)
   → Edge Function gold-refresh (fetch sources, cache in schema `gold`, run the engine in shared/)
   → public storage bucket gold-dashboard/data/*.json
   ← web page (shell/index.html via githack) loads app from gold-dashboard/app/, polls the JSON
@@ -40,7 +40,7 @@ Everything sits inside the existing Supabase project and is kept separate from t
 
 ```bash
 npm install
-npm test                # parser, engine, report and reaction tests (33)
+npm test                # parser, engine, report, reaction and schedule tests (44)
 npm run dev             # local UI against the live data
 SUPABASE_ACCESS_TOKEN=… npm run deploy        # schema, schedules, bucket, function (idempotent)
 SUPABASE_ACCESS_TOKEN=… npm run publish:app   # build and publish the UI (link unchanged)

@@ -222,7 +222,7 @@ tr.sub td:first-child { padding-left: 24px; }
 /* calendar */
 .day-h { font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 14px 8px 6px; border-bottom: 1px solid var(--line); }
 .imp { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
-.imp.High { background: var(--ink); } .imp.Medium { background: var(--ink-2); } .imp.Low { background: var(--surface-3); border: 1px solid var(--ink-3); } .imp.Holiday { background: transparent; border: 1px dashed var(--ink-3); }
+.imp.High { background: var(--critical); } .imp.Medium { background: var(--warning); } .imp.Low { background: var(--ink-3); } .imp.Holiday { background: transparent; border: 1px dashed var(--ink-3); }
 tr.past td { color: var(--ink-3); }
 tr.nextup td { background: rgba(255,255,255,0.03); }
 
@@ -259,3 +259,23 @@ table.sel tbody tr.on td:first-child { box-shadow: inset 3px 0 0 var(--ink-2); }
 table.comp tr.ctx td { opacity: 0.82; }
 table.comp td, table.react td { vertical-align: top; }
 @media (max-width: 700px) { .hide-sm { display: none; } }
+
+/* market impact: red high, yellow medium, grey low */
+.impact { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+.impact .d { width: 7px; height: 7px; border-radius: 50%; }
+.impact.sm { font-size: 11px; padding: 1px 7px; }
+.impact.hi { color: #ff9a9a; border-color: rgba(220, 60, 61, 0.55); background: rgba(220, 60, 61, 0.14); } .impact.hi .d { background: var(--critical); }
+.impact.md { color: #fcd36b; border-color: rgba(251, 179, 21, 0.5); background: rgba(251, 179, 21, 0.12); } .impact.md .d { background: var(--warning); }
+.impact.lo { color: var(--ink-2); border-color: var(--line-2); background: var(--surface-2); } .impact.lo .d { background: var(--ink-3); }
+.coming-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.coming-item { border: 1px solid var(--line); border-left: 3px solid var(--ink-3); border-radius: 8px; padding: 10px 12px; background: var(--surface-2); }
+.coming-item.hi { border-left-color: var(--critical); background: linear-gradient(90deg, rgba(220, 60, 61, 0.10), var(--surface-2) 60%); }
+.coming-item.md { border-left-color: var(--warning); background: linear-gradient(90deg, rgba(251, 179, 21, 0.08), var(--surface-2) 60%); }
+.coming-item.out { opacity: 0.85; }
+.coming-item .ci-title { font-weight: 600; margin: 8px 0 2px; }
+table.year tr.soon td { background: rgba(255, 255, 255, 0.035); }
+table.year tr.soon.hi td:first-child { box-shadow: inset 3px 0 0 var(--critical); }
+table.year tr.soon.md td:first-child { box-shadow: inset 3px 0 0 var(--warning); }
+table.year tr.soon.lo td:first-child { box-shadow: inset 3px 0 0 var(--ink-3); }
+.tag.warn { color: #fcd36b; border-color: rgba(251, 179, 21, 0.45); }
+.dot.ok { background: var(--good); } .dot.off { background: var(--critical); }

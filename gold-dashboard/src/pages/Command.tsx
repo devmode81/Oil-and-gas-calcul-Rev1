@@ -5,6 +5,7 @@ import { Card, Delta, Pill, Tile } from '../components/ui';
 import { barsToCandles, TimeChart, type SeriesSpec } from '../components/charts';
 import { BiasCard, EventCard, memberSignals, NarrativeCard, News, TechCard, WhyCard } from '../components/widgets';
 import { ReleaseBrief } from './Releases';
+import { ComingUp } from '../components/schedule';
 import { isNum } from '../../shared/util.ts';
 
 const CORE = ['dxy', 'us10y', 'us2y', 'real10', 'be10', 'spx', 'vix'];
@@ -58,6 +59,8 @@ export function CommandCentre() {
           <EventCard live={L} />
         </div>
       </div>
+
+      <div style={{ marginTop: 14 }}><ComingUp /></div>
 
       <div className="section-title">The seven core indicators</div>
       <div className="tiles">

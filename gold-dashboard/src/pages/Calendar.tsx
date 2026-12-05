@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { useData, usePref, useTick } from '../data';
+import { useData, usePref, useRoute, useTick } from '../data';
+import { YearAhead } from '../components/schedule';
 import { localDay, localTime, until } from '../format';
 import { Card, Empty, Seg, StatusBadge } from '../components/ui';
 import type { CalEvent } from '../../shared/types.ts';
@@ -21,6 +22,7 @@ export function Calendar() {
   const [imp, setImp] = usePref<Imp>('calImp', 'med');
   const [region, setRegion] = usePref<Region>('calRegion', 'us');
   const now = Date.now();
+  const view = useRoute().split('/')[1] === 'year' ? 'year' : 'week';
 
   const events = useMemo(() => {
     const keep = (e: CalEvent) =>
@@ -57,10 +59,15 @@ export function Calendar() {
           <p>Scheduled releases and central-bank events, in your local time.</p>
         </div>
         <div className="controls">
+          <Seg value={view} onChange={(v) => { location.hash = v === 'year' ? '#/calendar/year' : '#/calendar'; }} label="View" options={[{ v: 'week', l: 'This week' }, { v: 'year', l: 'Next 12 months' }]} />
+          {view === 'week' && <>
           <Seg value={imp} onChange={setImp} label="Impact" options={[{ v: 'high', l: 'High impact' }, { v: 'med', l: 'High + medium' }, { v: 'all', l: 'All' }]} />
           <Seg value={region} onChange={setRegion} label="Region" options={[{ v: 'us', l: 'US' }, { v: 'all', l: 'All regions' }]} />
+          </>}
         </div>
       </div>
+
+      {view === 'year' ? <YearAhead /> : (
 
       <div className="grid">
         <div className="c8">
@@ -123,6 +130,7 @@ export function Calendar() {
           </Card>
         </div>
       </div>
+      )}
     </>
   );
 }
