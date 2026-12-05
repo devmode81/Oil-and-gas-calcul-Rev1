@@ -2,9 +2,9 @@
 
 A live gold and silver macro dashboard. It keeps three things separate: the fundamental bias, technical momentum and event risk. It refreshes on its own every two minutes, costs nothing to run and needs no login to view.
 
-**Link:** https://rawcdn.githack.com/devmode81/Oil-and-gas-calcul-Rev1/04adf017f8d033bc73d858f6d3d62ce6790e163d/gold-dashboard/shell/index.html
+**Link:** https://gold-intelligence-app.netlify.app
 
-The link never changes. UI updates are published to storage, and an open page picks them up automatically.
+The link never changes, and the page is the same one kept in `shell/` (the earlier githack link still works as a backup). Redeploy it only if `shell/index.html` changes: `NETLIFY_AUTH_TOKEN=… node scripts/deploy-netlify.mjs`. UI updates are published to storage, and an open page picks them up automatically.
 
 ## Pages
 

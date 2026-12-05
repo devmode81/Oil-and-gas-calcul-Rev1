@@ -147,7 +147,7 @@ Some sources were deliberately not used:
 - **A new Supabase project:** refused by the API, the same as Vercel.
 - **Chosen setup:**
   - The approved existing project, isolated: the `gold` schema, the `gold-dashboard` bucket, the `gold-refresh` function, `gold-*` cron jobs and the `GOLD_REFRESH_KEY` secret. The existing `manna_*` tables and everything else are untouched.
-  - The page itself is served by githack from a commit-pinned file in this public repo.
+  - The page itself is served by Netlify's free tier at https://gold-intelligence-app.netlify.app (the name gold-intelligence was already taken there). The same file is still served by githack from this repo as a backup.
   - That page loads the current app build from storage, so the link stays the same when the UI changes.
 
 ## Free-tier budget
