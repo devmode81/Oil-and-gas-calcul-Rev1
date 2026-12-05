@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DataProvider, useData, useRoute, useTick } from './data';
 import { ago, fmt, fmtSigned } from './format';
 import { Delta, Num } from './components/ui';
@@ -112,8 +112,14 @@ function Body() {
   const route = useRoute();
   const { live } = useData();
   const page = PAGES.find((p) => p.id === route.split('/')[0]) ?? PAGES[0];
+  // the top-of-page wash follows gold's short-term fundamental outlook
+  const outlook = live?.gold.horizons.short.bias;
+  useEffect(() => {
+    if (outlook) document.documentElement.dataset.outlook = outlook;
+  }, [outlook]);
   return (
     <>
+      <div className="aura" aria-hidden />
       <Header route={page.id} />
       <main>{live ? <div className="page" key={page.id}><page.C /></div> : <Skeleton />}</main>
       <footer className="foot">

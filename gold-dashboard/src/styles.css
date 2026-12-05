@@ -1,22 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
-/* Gold Intelligence: the modern trading-app standard. Deep charcoal (or clean white in daylight), saturated signal
-   colour (blue bullish, red bearish, grey neutral), bright gold for brand and the active tab only. */
+/* Gold Intelligence: warm, gold-forward trading app. A warm brown-black ground (warm ivory in daylight) lit by a
+   gold glow, glass panels with a gold edge sheen, a top-of-page wash that turns blue or red with the gold outlook.
+   Blue/red/grey still mean bullish/bearish/neutral for gold and nothing else. */
 :root, [data-theme='dark'] {
   color-scheme: dark;
-  --page: #0b0e14;
-  --surface: #131722;
-  --surface-2: #1a1f2b;
-  --surface-3: #242b3a;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-2: rgba(255, 255, 255, 0.13);
-  --grid: #1e2431;
-  --axis: #343c4d;
-  --crosshair: #5d6880;
-  --tip-bg: #1f2533;
-  --ink: #eef2f8;
-  --ink-2: #aab4c5;
-  --ink-3: #8893a7;
+  --page: #0e0b07;
+  --surface: #18140e;
+  --surface-2: #211b13;
+  --surface-3: #2d251a;
+  --line: rgba(255, 226, 170, 0.08);
+  --line-2: rgba(255, 226, 170, 0.15);
+  --grid: rgba(255, 226, 170, 0.06);
+  --axis: #3b3224;
+  --crosshair: #7d6f58;
+  --tip-bg: #211b13;
+  --ink: #f7f1e6;
+  --ink-2: #c4b9a6;
+  --ink-3: #9d917d;
   --bull: #4c8dff;
   --bear: #ff5a6e;
   --neutral: #8f99ab;
@@ -36,24 +37,30 @@
   --crit-text: var(--critical);
   --warn-text: var(--warning);
   --gold-text: var(--gold);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.18);
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.28);
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --sheen: rgba(255, 200, 90, 0.34);
+  --glow: rgba(255, 184, 48, 0.2);
+  --aura-neutral: rgba(255, 184, 48, 0.1);
+  --aura-bull: rgba(76, 141, 255, 0.3);
+  --aura-bear: rgba(255, 90, 110, 0.27);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 [data-theme='light'] {
   color-scheme: light;
-  --page: #f5f7fb;
+  --page: #f6f6f4;
   --surface: #ffffff;
-  --surface-2: #f2f5fa;
-  --surface-3: #e6ebf3;
-  --line: rgba(13, 21, 38, 0.08);
-  --line-2: rgba(13, 21, 38, 0.15);
-  --grid: #eef1f6;
-  --axis: #cfd6e1;
-  --crosshair: #8a95a8;
-  --tip-bg: #0d1526;
-  --ink: #0d1526;
-  --ink-2: #4a5568;
-  --ink-3: #5d697d;
+  --surface-2: #f2f1ee;
+  --surface-3: #e6e3dc;
+  --line: rgba(70, 48, 10, 0.1);
+  --line-2: rgba(70, 48, 10, 0.18);
+  --grid: rgba(70, 48, 10, 0.07);
+  --axis: #d8cbb2;
+  --crosshair: #9c8b6c;
+  --tip-bg: #1f1910;
+  --ink: #1d160b;
+  --ink-2: #574a37;
+  --ink-3: #6c5e48;
   --bull: #1a64e8;
   --bear: #d92843;
   --neutral: #7c8697;
@@ -73,8 +80,14 @@
   --crit-text: #a91c2c;
   --warn-text: #7a4800;
   --gold-text: #7a5000;
-  --shadow: 0 1px 2px rgba(13, 21, 38, 0.05), 0 4px 16px rgba(13, 21, 38, 0.05);
-  --shadow-pop: 0 12px 32px rgba(13, 21, 38, 0.18);
+  --shadow: 0 1px 2px rgba(70, 48, 10, 0.06), 0 6px 20px rgba(70, 48, 10, 0.07);
+  --glass: color-mix(in srgb, var(--surface) 80%, transparent);
+  --sheen: rgba(214, 150, 20, 0.4);
+  --glow: rgba(232, 162, 0, 0.16);
+  --aura-neutral: rgba(232, 162, 0, 0.1);
+  --aura-bull: rgba(26, 100, 232, 0.17);
+  --aura-bear: rgba(217, 40, 67, 0.16);
+  --shadow-pop: 0 12px 32px rgba(70, 48, 10, 0.2);
 }
 :root {
   --bull-wash: color-mix(in srgb, var(--bull) 14%, transparent);
@@ -146,7 +159,6 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 20px 48px; }
 }
 @media (max-width: 700px) {
   .c3 { grid-column: span 12; } main { padding: 16px 12px 40px; }
-  .hero { font-size: 46px; }
   .brand-name { display: none; }
   .page-head .controls { width: 100%; }
   .tiles, .tiles.five { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -161,7 +173,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 20px 48px; }
 .section-title { font-size: 15px; font-weight: 650; color: var(--ink); margin: 30px 0 12px; letter-spacing: -0.01em; }
 
 /* ---------- card ---------- */
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; box-shadow: var(--shadow); transition: border-color 0.2s ease; }
+.card { position: relative; background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; box-shadow: var(--shadow); transition: border-color 0.2s ease; }
 .card.pad-0 { padding: 0; }
 .card.pad-0 > .card-h { padding: 18px 18px 0; }
 .card-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -194,7 +206,6 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 20px 48px; }
 .link-btn:hover { text-decoration: underline; }
 
 /* ---------- figures ---------- */
-.hero { font-size: 56px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; }
 .big { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
 .mid { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
 .label { font-size: 12px; color: var(--ink-2); }
@@ -207,7 +218,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 20px 48px; }
 .arr.n-up, .arr.n-down { color: var(--ink-2); }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); gap: 12px; }
-.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; position: relative; box-shadow: var(--shadow); transition: transform 0.2s var(--ease), border-color 0.2s; }
+.tile { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; position: relative; box-shadow: var(--shadow); transition: transform 0.2s var(--ease), border-color 0.2s; }
 .tile:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .tile .t-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .tile .t-name { font-size: 12px; font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -228,7 +239,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 20px 48px; }
 .scale-ticks { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); margin-top: 7px; }
 
 .meter { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
-.meter > span { display: block; height: 100%; border-radius: 999px; background: var(--ink-2); transform-origin: left; transition: width 0.7s var(--ease); animation: grow-x 0.8s var(--ease) both; }
+.meter > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--gold-line) 65%, transparent), var(--gold-line)); transform-origin: left; transition: width 0.7s var(--ease); animation: grow-x 0.8s var(--ease) both; }
 
 /* diverging contribution bars */
 .dbar { position: relative; height: 14px; }
@@ -284,8 +295,8 @@ tr.sub td:first-child { padding-left: 26px; }
 .chart-legend b { color: var(--ink); font-weight: 600; }
 .key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); }
-.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--tip-bg); color: #eef2f8; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 8px 11px; font-size: 12px; box-shadow: var(--shadow-pop); max-width: 280px; animation: fade-in 0.12s ease both; }
-.tip .muted { color: #aab4c5; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: color-mix(in srgb, var(--tip-bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #f7f1e6; border: 1px solid rgba(255, 210, 130, 0.16); border-radius: 10px; padding: 8px 11px; font-size: 12px; box-shadow: var(--shadow-pop); max-width: 280px; animation: fade-in 0.12s ease both; }
+.tip .muted { color: #c4b9a6; }
 .tip b { font-size: 13px; }
 .cols { display: flex; align-items: flex-end; gap: 3px; height: 100%; }
 .cols .col { flex: 1; min-width: 2px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; cursor: default; }
@@ -413,3 +424,43 @@ p.tiny { max-width: 64ch; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .dot.live::after { display: none; }
 }
+
+/* ---------- warm gold world: aura, sheen, glass, hero glow ---------- */
+@property --aura { syntax: '<color>'; inherits: true; initial-value: transparent; }
+html { --aura: var(--aura-neutral); }
+html[data-outlook='bullish'] { --aura: var(--aura-bull); }
+html[data-outlook='bearish'] { --aura: var(--aura-bear); }
+/* the page is lit from above: a wash in the outlook's colour, and warm gold from the left where the price sits */
+.aura { position: fixed; inset: 0 0 auto 0; height: 620px; z-index: -1; pointer-events: none; transition: --aura 1.2s ease;
+  background:
+    radial-gradient(ellipse 80% 95% at 58% -22%, var(--aura), transparent 74%),
+    radial-gradient(ellipse 42% 70% at 8% -12%, var(--glow), transparent 70%); }
+body { background: var(--page); isolation: isolate; }
+/* gold edge sheen: a 1px gradient ring brightest at the top-left corner, over the hairline border */
+.card::before, .tile::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(150deg, var(--sheen), transparent 32%, transparent 78%, color-mix(in srgb, var(--sheen) 40%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.top { background: color-mix(in srgb, var(--page) 70%, transparent); border-bottom-color: color-mix(in srgb, var(--sheen) 35%, var(--line)); }
+.nav, .ticker, .icon-btn { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.nav-ind { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, var(--surface-3)), var(--surface-3)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sheen) 60%, var(--line-2)), 0 2px 10px color-mix(in srgb, var(--gold) 14%, transparent); }
+.nav-ind::after { left: 22%; right: 22%; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-line), transparent); }
+.seg { background: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+
+/* hero: the gold price at full size, warmed by a glow that strengthens with the day's move (--heat 0..1) */
+.hero-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; --heat: 0; }
+.hero-wrap::before { content: ''; position: absolute; left: -40px; top: -50px; width: 420px; height: 200px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gold-line) calc(18% + var(--heat) * 22%), transparent), transparent);
+  filter: blur(6px); transition: opacity 0.6s ease; }
+.hero { font-size: clamp(54px, 5.6vw, 84px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98; }
+.hero-meta { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.hero-meta .delta { font-size: 15px; font-weight: 600; }
+.card.hero-card { backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); overflow: hidden; isolation: isolate; }
+@media (max-width: 700px) { .hero { font-size: 56px; } .hero-wrap::before { width: 300px; } }
+
+/* bolder bars */
+.dbar { height: 16px; } .dbar .fill { height: 12px; }
+.dbar .fill.pos { background: linear-gradient(90deg, color-mix(in srgb, var(--bull) 70%, transparent), var(--bull)); }
+.dbar .fill.neg { background: linear-gradient(270deg, color-mix(in srgb, var(--bear) 70%, transparent), var(--bear)); }
+.cols .col > i { opacity: 0.7; }
+.cols.toned .col > i { opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) { .aura { transition: none; } }

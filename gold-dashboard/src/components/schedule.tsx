@@ -48,7 +48,7 @@ export function ComingUp() {
             const r = out ? verdictOf(e) : null;
             return (
               <div key={e.id} className={`coming-item ${IMP_CLASS[e.impact]} ${out ? 'out' : ''}`}>
-                <div className="row between" style={{ gap: 8 }}>
+                <div className="row" style={{ gap: 10 }}>
                   <ImpactChip impact={e.impact} small />
                   <span className={`small num ${out ? '' : 'muted'}`}>{out ? `Released ${ago(e.time, now)}` : until(e.time, now)}</span>
                 </div>

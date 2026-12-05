@@ -28,16 +28,16 @@ export function CommandCentre() {
   return (
     <>
       <div className="grid">
-        <Card className="c5" title="Gold" sub={L.marketOpen ? 'Spot, live' : 'Spot · market closed'}>
-          <div className="row" style={{ alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
+        <Card className="c5 hero-card" title="Gold" sub={L.marketOpen ? 'Spot, live' : 'Spot · market closed'}>
+          <div className="hero-wrap" style={{ ['--heat' as string]: Math.min(Math.abs(g?.d1 ?? 0) / 2, 1) }}>
             <Num className="hero" value={g?.value} format={(v) => fmt(v, 2)} />
-            <span className="stack" style={{ gap: 2 }}>
+            <div className="hero-meta">
               <Delta v={g?.d1} text={`${fmtSigned(g?.d1, 2, '%')}  ${isNum(g?.value) && isNum(g?.prev) ? fmtSigned(g!.value! - g!.prev!, 2) : ''}`} semantic />
               <span className="small muted num">5d {fmtSigned(g?.d5, 2, '%')} · 20d {fmtSigned(g?.d20, 2, '%')}</span>
-            </span>
+            </div>
           </div>
           <div style={{ marginTop: 10 }}>
-            {intraday[0].data.length > 5 ? <TimeChart series={intraday} height={290} intraday fitKey="cc" /> : <div style={{ height: 290 }} />}
+            {intraday[0].data.length > 5 ? <TimeChart series={intraday} height={300} intraday fitKey="cc" /> : <div style={{ height: 300 }} />}
           </div>
           <div className="row between" style={{ marginTop: 10, flexWrap: 'wrap', gap: 14 }}>
             <span className="stack" style={{ gap: 0 }}>

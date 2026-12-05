@@ -1,20 +1,20 @@
 ---
 name: Gold Intelligence
 colors:
-  page-dark: "#0b0e14"
-  surface-dark: "#131722"
-  surface-2-dark: "#1a1f2b"
-  surface-3-dark: "#242b3a"
-  ink-dark: "#eef2f8"
-  ink-2-dark: "#aab4c5"
-  ink-3-dark: "#8893a7"
-  page-light: "#f5f7fb"
+  page-dark: "#0e0b07"
+  surface-dark: "#18140e"
+  surface-2-dark: "#211b13"
+  surface-3-dark: "#2d251a"
+  ink-dark: "#f7f1e6"
+  ink-2-dark: "#c4b9a6"
+  ink-3-dark: "#9d917d"
+  page-light: "#f6f6f4"
   surface-light: "#ffffff"
-  surface-2-light: "#f2f5fa"
-  surface-3-light: "#e6ebf3"
-  ink-light: "#0d1526"
-  ink-2-light: "#4a5568"
-  ink-3-light: "#5d697d"
+  surface-2-light: "#f2f1ee"
+  surface-3-light: "#e6e3dc"
+  ink-light: "#1d160b"
+  ink-2-light: "#574a37"
+  ink-3-light: "#6c5e48"
   bullish-dark: "#4c8dff"
   bearish-dark: "#ff5a6e"
   neutral-dark: "#8f99ab"
@@ -31,10 +31,10 @@ colors:
 typography:
   display:
     fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: 56px
-    fontWeight: 700
-    letterSpacing: -0.035em
-    lineHeight: 1.02
+    fontSize: 84px
+    fontWeight: 800
+    letterSpacing: -0.04em
+    lineHeight: 0.98
   headline:
     fontFamily: "Manrope, system-ui, sans-serif"
     fontSize: 24px
@@ -83,7 +83,7 @@ components:
 
 ## Overview
 
-The modern trading-app standard, played straight (the owner's choice over a distinctive world), held to TradingView, Robinhood/Revolut and Bloomberg/Koyfin craft. Dark charcoal for desk sessions, clean white for daylight phone checks; the user's choice is remembered, otherwise the system setting wins. Saturated signal colour carries meaning; everything else stays neutral so the verdict reads first.
+Warm and gold-forward, on the modern trading-app standard (TradingView, Robinhood/Revolut, Bloomberg/Koyfin). A warm brown-black ground for desk sessions, a clean near-white for daylight phone checks (never cream); the user's choice is remembered, otherwise the system setting wins. The page is lit from above: a wash in the gold outlook's colour (blue bullish, red bearish, faint gold neutral) and a warm gold glow on the price side. Panels are glass with a gold edge sheen. Saturated signal colour still carries the meaning; the gold carries the brand.
 
 ## Colors
 
@@ -95,7 +95,8 @@ Tokens live in `src/styles.css` as CSS custom properties under `[data-theme='dar
 - **Cool Grey** (`--neutral`): neutral signals.
 
 ### Secondary
-- **Brand Gold** (`--gold`, `--gold-line` for chart strokes): the brand mark, the active-tab underline, the gold price chart, the lead scorecard pillar and the current seasonality month. Never a signal.
+- **Brand Gold** (`--gold`, `--gold-line` for chart strokes, `--sheen`, `--glow`): the brand mark, the active tab, the gold price chart, the hero glow, card edge sheens, confidence meters, the lead scorecard pillar and the current seasonality month. Never a signal.
+- **Outlook wash** (`--aura-bull`, `--aura-bear`, `--aura-neutral`): the fixed `.aura` layer at the top of every page, set from gold's short-term bias via `html[data-outlook]`; crossfades over 1.2s.
 
 ### Tertiary
 - **Series** (`--s1` cyan, `--s2` amber, `--s3` violet, `--s4` pink): chart series only, in that order.
@@ -114,7 +115,7 @@ Tokens live in `src/styles.css` as CSS custom properties under `[data-theme='dar
 Manrope, one family for everything, with tabular figures on every number (`.num`).
 
 ### Hierarchy
-- **Display** (700, 56px, -0.035em): the gold price hero.
+- **Display** (800, clamp 54–84px, -0.04em): the gold price hero, on its own line with a gold glow whose strength follows the day's move (`--heat`).
 - **Big / Mid** (700, 32px / 22px): scores.
 - **Headline** (700, 24px): page titles.
 - **Title** (650, 14px): card titles; section titles at 15px.
@@ -127,7 +128,7 @@ Manrope, one family for everything, with tabular figures on every number (`.num`
 
 ## Elevation & Depth
 
-Tonal layering plus one soft ambient shadow (`--shadow`) on cards and tiles; a stronger `--shadow-pop` only for tooltips. The header is translucent with backdrop blur. No hard shadows, no glow.
+Glass panels (`--glass`, a translucent surface) over the lit page, each with a 1px gold sheen ring brightest at the top-left, plus one soft ambient shadow (`--shadow`). Backdrop blur only where something sits behind: the header, tab bar, ticker, the hero card and tooltips. A stronger `--shadow-pop` only for tooltips. No hard shadows; the only glows are the hero glow and the outlook wash.
 
 ## Shapes
 
@@ -144,5 +145,5 @@ Cards and tiles 14px, controls 7–10px, pills fully rounded. Scorecard pillars,
 
 - Do move numbers: values tween (0.65s, ease-out) and prices flash blue/red on change. Bars and meters grow in and glide to new values. Pages fade up 8px in 0.32s. All motion honours `prefers-reduced-motion`.
 - Do keep every chart's colours from tokens; charts rebuild on theme change.
-- Don't use gold or blue/red decoratively, nest cards, or add one-sided stripes.
+- Don't use blue/red decoratively, nest cards, or add one-sided stripes. Don't use gradient text or a cream/beige page.
 - Don't blend the separate signals into one number.

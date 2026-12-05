@@ -15,7 +15,7 @@ Constraints: page set and tab order; bullish blue / bearish red / neutral grey; 
 
 THESIS: The verdict for gold, readable in two seconds, on the familiar modern trading-app standard. Refuses the grey, flat "admin template" dashboard where every card weighs the same.
 
-OWN-WORLD: Canon, played straight. Deep charcoal ground with vivid, saturated signal colour (electric blue bullish, coral-red bearish, cool grey neutral), a bright gold brand accent used only for brand, the active tab and the current-month marker. Rounded 14px panels on a slightly lifted surface, hairline borders, one UI sans with tabular figures. Light theme for daylight, same roles.
+OWN-WORLD: Canon, warmed and gold-forward (owner's choice, Dec 2026). Warm brown-black ground lit from above by an outlook-coloured wash and a gold glow, glass panels with a gold edge sheen, the price at 84px. Previously: deep charcoal ground with vivid, saturated signal colour (electric blue bullish, coral-red bearish, cool grey neutral), a bright gold brand accent used only for brand, the active tab and the current-month marker. Rounded 14px panels on a slightly lifted surface, hairline borders, one UI sans with tabular figures. Light theme for daylight, same roles.
 
 STORY: Open the app, see gold's price and the fundamental verdict at hero scale, then the scorecard, then what is coming up; every number links to its reasoning.
 

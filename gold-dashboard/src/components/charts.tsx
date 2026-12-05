@@ -101,12 +101,12 @@ export function TimeChart({ series, height = 280, intraday = false, zeroLine = f
         if (s.kind === 'candles') {
           h = c.addCandlestickSeries({ upColor: css('--bull'), downColor: css('--bear'), borderVisible: false, wickUpColor: css('--bull'), wickDownColor: css('--bear'), priceLineVisible: false });
         } else if (s.kind === 'area') {
-          h = c.addAreaSeries({ lineColor: color, topColor: hexA(color, 0.28), bottomColor: hexA(color, 0.0), lineWidth: s.width ?? 2, priceLineVisible: false });
+          h = c.addAreaSeries({ lineColor: color, topColor: hexA(color, 0.42), bottomColor: hexA(color, 0.02), lineWidth: s.width ?? 3, priceLineVisible: false });
         } else if (s.kind === 'baseline') {
           h = c.addBaselineSeries({
             baseValue: { type: 'price', price: 0 },
-            topLineColor: css('--bull'), topFillColor1: hexA('var(--bull)', 0.22), topFillColor2: hexA('var(--bull)', 0.02),
-            bottomLineColor: css('--bear'), bottomFillColor1: hexA('var(--bear)', 0.02), bottomFillColor2: hexA('var(--bear)', 0.22),
+            topLineColor: css('--bull'), topFillColor1: hexA('var(--bull)', 0.32), topFillColor2: hexA('var(--bull)', 0.02),
+            bottomLineColor: css('--bear'), bottomFillColor1: hexA('var(--bear)', 0.02), bottomFillColor2: hexA('var(--bear)', 0.32),
             lineWidth: s.width ?? 2, priceLineVisible: false,
           });
         } else {
