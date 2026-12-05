@@ -5,6 +5,7 @@ import {
 import { isNum, type Num } from '../../shared/util.ts';
 import type { Bar } from '../../shared/types.ts';
 import { useTip } from './ui';
+import { useTheme } from '../theme';
 
 export type Pt = { time: Time; value: number };
 export type Candle = { time: Time; open: number; high: number; low: number; close: number };
@@ -22,7 +23,7 @@ export interface SeriesSpec {
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 /** Resolve `var(--x)` to a concrete colour (the chart canvas cannot read CSS variables). */
-export const resolveColor = (c: string) => (c.startsWith('var(') ? css(c.slice(4, -1)) || '#9aa4af' : c);
+export const resolveColor = (c: string) => (c.startsWith('var(') ? css(c.slice(4, -1)) || css('--ink-2') : c);
 
 /** Shift unix seconds so the chart's UTC axis shows the viewer's local clock. */
 export const localTs = (t: number): UTCTimestamp => (t - new Date(t * 1000).getTimezoneOffset() * 60) as UTCTimestamp;
@@ -54,20 +55,21 @@ export function TimeChart({ series, height = 280, intraday = false, zeroLine = f
   const handles = useRef<Map<string, ISeriesApi<SeriesType>>>(new Map());
   const [hover, setHover] = useState<Record<string, number | null> | null>(null);
   const [hoverTime, setHoverTime] = useState<string | null>(null);
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (!el.current) return;
     const c = createChart(el.current, {
       height,
       autoSize: true,
-      layout: { background: { color: 'transparent' }, textColor: css('--ink-3') || '#6b7580', fontFamily: css('--sans'), fontSize: 11, attributionLogo: false },
-      grid: { vertLines: { visible: false }, horzLines: { color: css('--grid') || '#222930' } },
-      rightPriceScale: { borderColor: css('--axis') || '#3a434d', scaleMargins: { top: 0.12, bottom: 0.08 } },
-      timeScale: { borderColor: css('--axis') || '#3a434d', timeVisible: intraday, secondsVisible: false, rightOffset: compact ? 0 : 3, fixLeftEdge: compact, fixRightEdge: compact },
+      layout: { background: { color: 'transparent' }, textColor: css('--ink-3'), fontFamily: css('--sans'), fontSize: 11, attributionLogo: false },
+      grid: { vertLines: { visible: false }, horzLines: { color: css('--grid') } },
+      rightPriceScale: { borderColor: css('--axis'), scaleMargins: { top: 0.12, bottom: 0.08 } },
+      timeScale: { borderColor: css('--axis'), timeVisible: intraday, secondsVisible: false, rightOffset: compact ? 0 : 3, fixLeftEdge: compact, fixRightEdge: compact },
       crosshair: {
         mode: CrosshairMode.Magnet,
-        vertLine: { color: '#56606b', width: 1, style: LineStyle.Solid, labelBackgroundColor: '#1f252c' },
-        horzLine: { color: '#56606b', width: 1, style: LineStyle.Solid, labelBackgroundColor: '#1f252c' },
+        vertLine: { color: css('--crosshair'), width: 1, style: LineStyle.Dashed, labelBackgroundColor: css('--tip-bg') },
+        horzLine: { color: css('--crosshair'), width: 1, style: LineStyle.Dashed, labelBackgroundColor: css('--tip-bg') },
       },
       handleScroll: { vertTouchDrag: false },
     });
@@ -85,7 +87,7 @@ export function TimeChart({ series, height = 280, intraday = false, zeroLine = f
         : new Date(String(p.time) + 'T12:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }));
     });
     return () => { c.remove(); chart.current = null; handles.current.clear(); };
-  }, [height, intraday, compact]);
+  }, [height, intraday, compact, theme]);
 
   useEffect(() => {
     const c = chart.current;
@@ -99,16 +101,16 @@ export function TimeChart({ series, height = 280, intraday = false, zeroLine = f
         if (s.kind === 'candles') {
           h = c.addCandlestickSeries({ upColor: css('--bull'), downColor: css('--bear'), borderVisible: false, wickUpColor: css('--bull'), wickDownColor: css('--bear'), priceLineVisible: false });
         } else if (s.kind === 'area') {
-          h = c.addAreaSeries({ lineColor: color, topColor: hexA(color, 0.18), bottomColor: hexA(color, 0.0), lineWidth: s.width ?? 2, priceLineVisible: false });
+          h = c.addAreaSeries({ lineColor: color, topColor: hexA(color, 0.28), bottomColor: hexA(color, 0.0), lineWidth: s.width ?? 2, priceLineVisible: false });
         } else if (s.kind === 'baseline') {
           h = c.addBaselineSeries({
             baseValue: { type: 'price', price: 0 },
-            topLineColor: css('--bull'), topFillColor1: 'rgba(51,140,237,0.20)', topFillColor2: 'rgba(51,140,237,0.02)',
-            bottomLineColor: css('--bear'), bottomFillColor1: 'rgba(235,98,99,0.02)', bottomFillColor2: 'rgba(235,98,99,0.20)',
+            topLineColor: css('--bull'), topFillColor1: hexA('var(--bull)', 0.22), topFillColor2: hexA('var(--bull)', 0.02),
+            bottomLineColor: css('--bear'), bottomFillColor1: hexA('var(--bear)', 0.02), bottomFillColor2: hexA('var(--bear)', 0.22),
             lineWidth: s.width ?? 2, priceLineVisible: false,
           });
         } else {
-          h = c.addLineSeries({ color, lineWidth: s.width ?? 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 4 });
+          h = c.addLineSeries({ color, lineWidth: s.width ?? 2, lineType: 0, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 4 });
         }
         if (s.fmt) h.applyOptions({ priceFormat: { type: 'custom', formatter: s.fmt } });
         handles.current.set(s.id, h);
@@ -117,7 +119,7 @@ export function TimeChart({ series, height = 280, intraday = false, zeroLine = f
       h.setData(s.data as never);
     }
     handles.current.forEach((h, id) => { if (!seen.has(id)) { c.removeSeries(h); handles.current.delete(id); } });
-  }, [series, zeroLine]);
+  }, [series, zeroLine, theme]);
 
   useEffect(() => { chart.current?.timeScale().fitContent(); }, [fitKey, intraday, height]);
 
@@ -150,7 +152,7 @@ export function TimeChart({ series, height = 280, intraday = false, zeroLine = f
 function hexA(color: string, a: number): string {
   const c = color.startsWith('var(') ? css(color.slice(4, -1)) : color;
   const m = /^#([0-9a-f]{6})$/i.exec(c);
-  if (!m) return `rgba(154,164,175,${a})`;
+  if (!m) return c;
   const n = parseInt(m[1], 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
@@ -214,9 +216,9 @@ export function LineMini({ points, height = 96, fmtV, label }: { points: { p: st
         onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); show(e, Math.round(((e.clientX - r.left) / r.width) * (points.length - 1))); }}
         onMouseLeave={tip.hide} role="img" aria-label={`History of ${points.length} periods`}>
         <line x1={0} x2={W} y1={H - 1} y2={H - 1} stroke="var(--axis)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-        <path d={d} fill="none" stroke="var(--ink-2)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path d={d} fill="none" stroke="var(--s1)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
-      <span style={{ position: 'absolute', left: `calc(${(x(points.length - 1) / W) * 100}% - 5px)`, top: y(last.v) - 5, width: 10, height: 10, borderRadius: '50%', background: 'var(--ink)', boxShadow: '0 0 0 2px var(--surface)' }} />
+      <span style={{ position: 'absolute', left: `calc(${(x(points.length - 1) / W) * 100}% - 5px)`, top: y(last.v) - 5, width: 10, height: 10, borderRadius: '50%', background: 'var(--s1)', boxShadow: '0 0 0 2px var(--surface)' }} />
       {tip.node}
     </div>
   );

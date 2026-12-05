@@ -177,16 +177,16 @@ export function Releases() {
       <Card className="pad-0" title="Latest reports" sub="Reading: positive = dovish (supportive for gold), negative = hawkish (a headwind)">
         <div className="tbl-wrap">
           <table className="sel">
-            <thead><tr><th>Report</th><th>Period</th><th>Released</th><th>Reading</th><th>Market check</th><th>Next</th></tr></thead>
+            <thead><tr><th>Report</th><th>Period</th><th className="hide-sm">Released</th><th>Reading</th><th>Market check</th><th className="hide-sm">Next</th></tr></thead>
             <tbody>
               {list.map((r) => (
                 <tr key={r.id} className={r.id === a?.id ? 'on' : ''} onClick={() => select(r.id)}>
                   <td><button className="row-btn" onClick={(e) => { e.stopPropagation(); select(r.id); }} aria-pressed={r.id === a?.id}>{r.short}</button> <span className="small muted hide-sm">{r.name.replace(/ \(.*\)$/, '')}</span></td>
                   <td className="small">{r.periodName}{r.estimate ? <span className="muted"> · {r.estimate.replace(' estimate', '')}</span> : ''}</td>
-                  <td className="small nowrap">{r.releasedAt ? <span title={localDateTime(r.releasedAt)}>{ago(r.releasedAt)}</span> : <span className="faint">before tracking</span>}</td>
+                  <td className="small nowrap hide-sm">{r.releasedAt ? <span title={localDateTime(r.releasedAt)}>{ago(r.releasedAt)}</span> : <span className="faint">before tracking</span>}</td>
                   <td><StancePill a={r} /></td>
                   <td className="nowrap"><VerdictBadge v={r.reaction?.verdict ?? (r.releasedAt ? 'Awaiting reaction' : 'Not tracked')} small /></td>
-                  <td className="small muted nowrap">{r.next ? `${localDay(r.next)} · ${until(r.next)}` : '—'}</td>
+                  <td className="small muted nowrap hide-sm">{r.next ? `${localDay(r.next)} · ${until(r.next)}` : '—'}</td>
                 </tr>
               ))}
             </tbody>

@@ -4,7 +4,7 @@ import { isNum } from '../../shared/util.ts';
 import type { Composite, LiveBundle, NewsItem, Signal, TechSummary } from '../../shared/types.ts';
 import { useData, usePref } from '../data';
 import { ago, cap, fmtSigned, localDateTime, until } from '../format';
-import { Card, DBar, Empty, Meter, Pill, ScoreScale, Seg, StatusBadge } from './ui';
+import { Card, DBar, Empty, Meter, Pill, ScoreScale, Seg, StatusBadge, Num } from './ui';
 
 export const horizonOptions = HORIZONS.map((h) => ({ v: h.id as HorizonId, l: <>{h.label.replace('-term', '')} <span className="faint">{h.span}</span></> }));
 export const metalOptions: { v: Metal; l: string }[] = [{ v: 'gold', l: 'Gold' }, { v: 'silver', l: 'Silver' }];
@@ -40,7 +40,7 @@ export function BiasCard({ metal, live, compact = false }: { metal: Metal; live:
           <span className="muted small">{c.bias !== 'neutral' ? `${cap(c.strength)} conviction` : c.outlook.lean ? 'A lean, not enough to call a bias' : 'No clear macro lean'}</span>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div className="big num">{fmtSigned(c.score, 0)}</div>
+          <Num className="big" value={c.score} format={(v) => fmtSigned(v, 0)} flash={false} />
           <div className="tiny faint">score</div>
         </div>
       </div>
@@ -84,7 +84,7 @@ export function TechCard({ t, name = 'Gold' }: { t: TechSummary; name?: string }
     <Card title="Technical momentum" sub={`${name} · separate from the fundamental bias`}>
       <div className="row between" style={{ marginBottom: 10 }}>
         <Pill signal={stateSig(t.state)}>{STATE_TXT[t.state]}</Pill>
-        <span className="mid num">{fmtSigned(t.score, 0)}</span>
+        <Num className="mid" value={t.score} format={(v) => fmtSigned(v, 0)} flash={false} />
       </div>
       <div className="chips">
         {t.frames.map((f) => (

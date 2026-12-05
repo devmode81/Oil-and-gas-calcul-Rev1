@@ -19,7 +19,7 @@ function indexed(dates: string[], v: Num[]): Pt[] {
 
 function Positioning({ rows, name }: { rows: CftcRow[]; name: string }) {
   const series = useMemo<SeriesSpec[]>(() => [{
-    id: 'net', name: `${name} funds net long`, kind: 'area', color: '#9aa4af',
+    id: 'net', name: `${name} funds net long`, kind: 'area', color: 'var(--s1)',
     data: rows.map((r) => ({ time: r.d, value: r.net / 1000 })) as Pt[], fmt: (v) => `${v.toFixed(1)}k`,
   }], [rows, name]);
   const last = rows[rows.length - 1], prev = rows[rows.length - 2];
@@ -66,7 +66,7 @@ export function Global() {
       const w = raw.slice(Math.max(0, i - 19), i + 1).filter(isNum) as number[];
       return i >= 19 && w.length >= 10 ? w.reduce((s, v) => s + v, 0) / w.length : null;
     });
-    return [{ id: 'epu', name: '20-day average', kind: 'line', color: '#9aa4af', data: seriesPts(daily.dates, avg), fmt: (v) => v.toFixed(0) }];
+    return [{ id: 'epu', name: '20-day average', kind: 'line', color: 'var(--s1)', data: seriesPts(daily.dates, avg), fmt: (v) => v.toFixed(0) }];
   }, [daily]);
 
   const channels = useMemo(() => ['all', ...Array.from(new Set(L.news.map((n) => n.channel)))], [L.news]);

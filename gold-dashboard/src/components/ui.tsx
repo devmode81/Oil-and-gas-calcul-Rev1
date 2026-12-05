@@ -1,4 +1,5 @@
-import { useState, type ReactNode, type MouseEvent as RMouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type MouseEvent as RMouseEvent } from 'react';
+import { reducedMotion } from '../theme';
 import { createPortal } from 'react-dom';
 import { IND } from '../../shared/registry.ts';
 import { isNum, type Num } from '../../shared/util.ts';
@@ -20,6 +21,35 @@ export function Card({ title, sub, right, children, className = '', dim }: { tit
       {children}
     </section>
   );
+}
+
+/**
+ * A figure that moves like a trading app: on a new value it counts to it (ease-out, ~0.6 s) and briefly flashes
+ * the direction of the change. Formatting is the caller's, so units and decimals never change mid-count.
+ */
+export function Num({ value, format, className = '', flash = true }: { value: number | null | undefined; format: (v: number) => string; className?: string; flash?: boolean }) {
+  const [shown, setShown] = useState<number | null>(isNum(value) ? value : null);
+  const [dir, setDir] = useState<'' | 'up' | 'down'>('');
+  const from = useRef<number | null>(isNum(value) ? value : null);
+  useEffect(() => {
+    if (!isNum(value)) { setShown(null); from.current = null; return; }
+    const start = from.current;
+    from.current = value;
+    if (!isNum(start) || start === value) { setShown(value); return; }
+    let t = 0;
+    if (flash) { setDir(value > start ? 'up' : 'down'); t = window.setTimeout(() => setDir(''), 1100); }
+    if (reducedMotion()) { setShown(value); return () => window.clearTimeout(t); }
+    let raf = 0;
+    const t0 = performance.now(), dur = 650;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur);
+      setShown(k >= 1 ? value : start + (value - start) * (1 - Math.pow(2, -10 * k)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(t); };
+  }, [value, flash]);
+  return <span className={`num ${className} ${dir ? `flash-${dir}` : ''}`}>{isNum(shown) ? format(shown) : '—'}</span>;
 }
 
 export function Pill({ signal, children, lg, lean }: { signal: Signal | string; children?: ReactNode; lg?: boolean; lean?: 'bullish' | 'bearish' | null }) {
@@ -72,6 +102,7 @@ export function useTip() {
 
 export function Spark({ values, dates, width = 160, height = 34, color = 'var(--ink-2)', fmtV }: { values: Num[]; dates?: string[]; width?: number; height?: number; color?: string; fmtV?: (v: number) => string }) {
   const tip = useTip();
+  const gid = `sp${useId().replace(/:/g, '')}`;
   const pts = values.map((v, i) => (isNum(v) ? [i, v] : null)).filter(Boolean) as [number, number][];
   if (pts.length < 2) return <svg width={width} height={height} />;
   const lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
@@ -92,7 +123,11 @@ export function Spark({ values, dates, width = 160, height = 34, color = 'var(--
   return (
     <>
       <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" onMouseMove={onMove} onMouseLeave={tip.hide} style={{ display: 'block', overflow: 'visible' }} aria-hidden>
-        <path d={d} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity={0.22} /><stop offset="1" stopColor={color} stopOpacity={0} /></linearGradient>
+        </defs>
+        <path d={`${d}L${x(last[0]).toFixed(1)},${height}L${x(pts[0][0]).toFixed(1)},${height}Z`} fill={`url(#${gid})`} stroke="none" />
+        <path className="spark-line" d={d} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         <circle cx={x(last[0])} cy={y(last[1])} r={3.5} fill={color} stroke="var(--surface)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
       </svg>
       {tip.node}
@@ -168,16 +203,16 @@ export function Tile({ r, signal, dates, label }: { r: IndicatorReading | undefi
   const name = label ?? def?.short ?? r.id;
   const sparkDates = dates ? dates.slice(-r.spark.length) : undefined;
   return (
-    <div className="tile" title={def?.explain}>
+    <div className={`tile ${signal ?? ''}`} title={def?.explain}>
       <div className="t-top">
         <span className="t-name">{name}</span>
         {signal && <span className={`sig ${signal}`} title={`For gold: ${signal}`} aria-label={`For gold: ${signal}`} />}
       </div>
       <div className="t-row">
-        <span className="t-val num">{fmtInd(r.id, r.value)}</span>
+        <Num className="t-val" value={r.value} format={(v) => fmtInd(r.id, v)} />
         <Delta v={r.d1} text={fmtChg(r.id, r.d1)} />
       </div>
-      <Spark values={r.spark} dates={sparkDates} fmtV={(v) => fmtInd(r.id, v)} />
+      <Spark values={r.spark} dates={sparkDates} fmtV={(v) => fmtInd(r.id, v)} color={signal === 'bullish' ? 'var(--bull)' : signal === 'bearish' ? 'var(--bear)' : 'var(--spark)'} />
       <div className="t-row">
         <span className="t-stale">{r.stale ? `as of ${r.asOf ? shortDate(r.asOf) : '—'}` : '5d ' + fmtChg(r.id, r.d5)}</span>
         <span className="t-stale">20d {fmtChg(r.id, r.d20)}</span>

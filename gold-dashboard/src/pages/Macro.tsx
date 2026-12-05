@@ -94,7 +94,7 @@ export function Macro() {
 
   const dxySeries = useMemo<SeriesSpec[]>(() => {
     if (!daily) return [];
-    return [{ id: 'dxy', name: 'Dollar index', kind: 'line', color: '#9aa4af', data: seriesPts(daily.dates.slice(-sliceN), (daily.series.dxy ?? []).slice(-sliceN)), fmt: (v) => v.toFixed(2) }];
+    return [{ id: 'dxy', name: 'Dollar index', kind: 'line', color: 'var(--s1)', data: seriesPts(daily.dates.slice(-sliceN), (daily.series.dxy ?? []).slice(-sliceN)), fmt: (v) => v.toFixed(2) }];
   }, [daily, sliceN]);
 
   const fedSeries = useMemo<SeriesSpec[]>(() => {

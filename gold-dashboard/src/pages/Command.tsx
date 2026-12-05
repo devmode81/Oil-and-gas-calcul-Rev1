@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useData } from '../data';
 import { fmt, fmtSigned } from '../format';
-import { Card, Delta, Pill, Tile } from '../components/ui';
+import { Card, Delta, Num, Pill, Tile } from '../components/ui';
 import { barsToCandles, TimeChart, type SeriesSpec } from '../components/charts';
 import { BiasCard, EventCard, memberSignals, NarrativeCard, News, TechCard, WhyCard } from '../components/widgets';
 import { ReleaseBrief } from './Releases';
@@ -22,7 +22,7 @@ export function CommandCentre() {
   const intraday = useMemo<SeriesSpec[]>(() => {
     const bars = charts?.gold.m15 ?? [];
     const c = barsToCandles(bars.slice(-200));
-    return [{ id: 'g', name: 'Gold futures, 15 min', kind: 'area', color: '#9aa4af', data: c.map((x) => ({ time: x.time, value: x.close })), fmt: (v) => fmt(v, 1) }];
+    return [{ id: 'g', name: 'Gold futures, 15 min', kind: 'area', color: 'var(--gold-line)', data: c.map((x) => ({ time: x.time, value: x.close })), fmt: (v) => fmt(v, 1) }];
   }, [charts]);
 
   return (
@@ -30,19 +30,19 @@ export function CommandCentre() {
       <div className="grid">
         <Card className="c5" title="Gold" sub={L.marketOpen ? 'Spot, live' : 'Spot · market closed'}>
           <div className="row" style={{ alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
-            <span className="hero num">{fmt(g?.value, 2)}</span>
+            <Num className="hero" value={g?.value} format={(v) => fmt(v, 2)} />
             <span className="stack" style={{ gap: 2 }}>
               <Delta v={g?.d1} text={`${fmtSigned(g?.d1, 2, '%')}  ${isNum(g?.value) && isNum(g?.prev) ? fmtSigned(g!.value! - g!.prev!, 2) : ''}`} semantic />
               <span className="small muted num">5d {fmtSigned(g?.d5, 2, '%')} · 20d {fmtSigned(g?.d20, 2, '%')}</span>
             </span>
           </div>
           <div style={{ marginTop: 10 }}>
-            {intraday[0].data.length > 5 ? <TimeChart series={intraday} height={236} intraday fitKey="cc" /> : <div style={{ height: 236 }} />}
+            {intraday[0].data.length > 5 ? <TimeChart series={intraday} height={290} intraday fitKey="cc" /> : <div style={{ height: 290 }} />}
           </div>
           <div className="row between" style={{ marginTop: 10, flexWrap: 'wrap', gap: 14 }}>
             <span className="stack" style={{ gap: 0 }}>
               <span className="label">Silver</span>
-              <span className="row" style={{ gap: 8 }}><b className="num">{fmt(s?.value, 2)}</b><Delta v={s?.d1} text={fmtSigned(s?.d1, 2, '%')} semantic /></span>
+              <span className="row" style={{ gap: 8 }}><Num className="b" value={s?.value} format={(v) => fmt(v, 2)} /><Delta v={s?.d1} text={fmtSigned(s?.d1, 2, '%')} semantic /></span>
             </span>
             <span className="stack" style={{ gap: 0 }}>
               <span className="label">Gold/Silver ratio</span>
@@ -65,7 +65,7 @@ export function CommandCentre() {
       <div style={{ marginTop: 14 }}><ScorecardCard metal="gold" /></div>
 
       <h2 className="section-title">The seven core indicators</h2>
-      <div className="tiles">
+      <div className="tiles seven">
         {CORE.map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id]} dates={daily?.dates} label={CORE_LABEL[id]} />)}
       </div>
 

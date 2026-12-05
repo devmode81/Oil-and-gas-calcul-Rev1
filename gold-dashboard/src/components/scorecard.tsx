@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useData } from '../data';
 import { fmtSigned } from '../format';
-import { Card, Empty, Pill } from './ui';
+import { Card, Empty, Num, Pill } from './ui';
 import { buildScorecard, type Pillar } from '../../shared/scorecard.ts';
 import { MONTH_NAMES, type SeasonMetal } from '../../shared/seasonality.ts';
 import type { Metal } from '../../shared/registry.ts';
@@ -25,7 +25,7 @@ function PillarCell({ p, lead }: { p: Pillar; lead?: boolean }) {
     <a className={`pillar ${lead ? 'lead' : ''}`} href={p.href}>
       <div className="p-name">{p.name}</div>
       <div className="p-score">
-        <span className={`p-num ${s}`}>{p.score === null ? '—' : fmtSigned(p.score, 0)}</span>
+        <Num className={`p-num ${s}`} value={p.score} format={(v) => fmtSigned(v, 0)} flash={false} />
         <span className={`p-label ${s}`}>{p.label}</span>
       </div>
       <PillarBar score={p.score} />

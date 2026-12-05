@@ -4,6 +4,10 @@ import { ago, localDay, localTime, until } from '../format';
 import { Card, Empty, Seg, VerdictBadge } from './ui';
 import { LOOKAHEAD_MS, dropAt, nearEvents, type Impact, type SchedEvent } from '../../shared/schedule.ts';
 
+/** Publisher name for display; the weekly feed's catch-all becomes the real source where the title names it. */
+export const agencyName = (e: { agency: string; title: string }) =>
+  e.agency !== 'Other' ? e.agency : /UoM|Michigan/i.test(e.title) ? 'Univ. of Michigan' : /Conference Board|CB /i.test(e.title) ? 'Conference Board' : '—';
+
 const IMP_CLASS: Record<Impact, string> = { High: 'hi', Medium: 'md', Low: 'lo' };
 
 /** Market impact: red high, yellow medium, grey low, always with the word. */
@@ -49,7 +53,7 @@ export function ComingUp() {
                   <span className={`small num ${out ? '' : 'muted'}`}>{out ? `Released ${ago(e.time, now)}` : until(e.time, now)}</span>
                 </div>
                 <div className="ci-title">{e.title}{e.period ? <span className="muted"> · {e.period}</span> : null}</div>
-                <div className="small muted">{localDay(e.time)}, {localTime(e.time)} · {e.agency}</div>
+                <div className="small muted">{localDay(e.time)}, {localTime(e.time)} · {agencyName(e)}</div>
                 {out && r ? (
                   <div className="row" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                     <a className="small" href={`#/releases/${r.id}`}>Read: {r.stance.toLowerCase()}</a>
@@ -122,7 +126,7 @@ export function YearAhead() {
                           {e.period ? <span className="small muted"> · {e.period}</span> : null}
                           {soon ? <span className="tag" style={{ marginLeft: 8 }}>{until(e.time, now)}</span> : null}
                         </td>
-                        <td className="small muted nowrap hide-sm">{e.agency}</td>
+                        <td className="small muted nowrap hide-sm">{agencyName(e)}</td>
                         <td className="r nowrap"><BasisNote e={e} /></td>
                       </tr>
                     );
