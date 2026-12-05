@@ -94,7 +94,7 @@ export function Metals() {
         </div>
       </div>
 
-      <div className="section-title">Related markets</div>
+      <h2 className="section-title">Related markets</h2>
       <div className="tiles">{TILES[metal].map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id]} dates={daily?.dates} />)}</div>
 
       <div className="grid" style={{ marginTop: 16 }}>

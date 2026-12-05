@@ -155,7 +155,7 @@ export function Macro() {
         </Card>
       </div>
 
-      <div className="section-title">Dollar & risk</div>
+      <h2 className="section-title">Dollar & risk</h2>
       <div className="tiles">{RISK.map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id]} dates={daily?.dates} />)}</div>
       <div className="grid" style={{ marginTop: 14 }}>
         <Card className="c12" title="US Dollar Index" sub="A stronger dollar usually weighs on gold">
@@ -165,7 +165,7 @@ export function Macro() {
 
       {groups.map((grp) => (
         <div key={grp.title}>
-          <div className="section-title">{grp.title}</div>
+          <h2 className="section-title">{grp.title}</h2>
           <div className="grid">
             {grp.ids.map((id) => macro?.releases.find((r) => r.id === id)).filter(Boolean).map((r) => <ReleaseCard key={r!.id} r={r!} />)}
             {!macro && <div className="c12"><Empty /></div>}

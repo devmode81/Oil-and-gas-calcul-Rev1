@@ -149,7 +149,7 @@ export function History() {
         </div>
       </div>
 
-      <div className="section-title">Saved readings</div>
+      <h2 className="section-title">Saved readings</h2>
       <div className="grid">
         <Card className="c8" title="Live readings over time" sub="A reading is saved every 30 minutes">
           {snaps.length > 2 ? (

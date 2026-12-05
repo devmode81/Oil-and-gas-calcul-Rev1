@@ -69,7 +69,7 @@ export function Engine() {
         </Card>
       </div>
 
-      <div className="section-title">The seven core indicators</div>
+      <h2 className="section-title">The seven core indicators</h2>
       <Card className="pad-0">
         <div className="tbl-wrap">
           <table>
@@ -96,7 +96,7 @@ export function Engine() {
         </div>
       </Card>
 
-      <div className="section-title">Factor groups</div>
+      <h2 className="section-title">Factor groups</h2>
       <Card className="pad-0">
         <div className="tbl-wrap">
           <table>
@@ -146,7 +146,7 @@ export function Engine() {
         </div>
       </Card>
 
-      <div className="section-title">Feeders</div>
+      <h2 className="section-title">Feeders</h2>
       <Card className="pad-0" title="What moves the core indicators" sub="Tracked to explain the core moves, not scored on top: their effect already shows up in the core indicators">
         <div className="tbl-wrap">
           <table>

@@ -11,7 +11,7 @@ export function Card({ title, sub, right, children, className = '', dim }: { tit
       {(title || right) && (
         <div className="card-h">
           <div>
-            {title && <h3>{title}</h3>}
+            {title && <h2>{title}</h2>}
             {sub && <div className="sub">{sub}</div>}
           </div>
           {right}

@@ -64,7 +64,7 @@ export function CommandCentre() {
       <div style={{ marginTop: 14 }}><ComingUp /></div>
       <div style={{ marginTop: 14 }}><ScorecardCard metal="gold" /></div>
 
-      <div className="section-title">The seven core indicators</div>
+      <h2 className="section-title">The seven core indicators</h2>
       <div className="tiles">
         {CORE.map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id]} dates={daily?.dates} label={CORE_LABEL[id]} />)}
       </div>

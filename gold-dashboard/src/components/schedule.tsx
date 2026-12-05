@@ -133,7 +133,7 @@ export function YearAhead() {
           </div>
         </Card>
       </div>
-      <div className="c4 stack">
+      <div className="c4 stack aside-sticky">
         <Card title="Impact colours">
           <div className="stack" style={{ gap: 8 }}>
             <span className="row" style={{ gap: 10 }}><ImpactChip impact="High" /><span className="small muted">Payrolls, CPI, PCE, advance GDP, Fed decisions</span></span>

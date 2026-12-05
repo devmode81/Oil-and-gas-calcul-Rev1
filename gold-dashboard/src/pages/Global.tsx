@@ -81,9 +81,9 @@ export function Global() {
         </div>
       </div>
 
-      <div className="section-title" style={{ marginTop: 0 }}>Currencies, uncertainty & alternatives</div>
+      <h2 className="section-title" style={{ marginTop: 0 }}>Currencies, uncertainty & alternatives</h2>
       <div className="tiles five">{[...FX, ...OTHER].map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id]} dates={daily?.dates} />)}</div>
-      <div className="section-title">Commodities</div>
+      <h2 className="section-title">Commodities</h2>
       <div className="tiles five">{COMMOD.map((id) => <Tile key={id} r={L.indicators[id]} signal={sig[id] ?? sigS[id]} dates={daily?.dates} />)}</div>
 
       <div className="grid" style={{ marginTop: 14 }}>
@@ -95,13 +95,13 @@ export function Global() {
         </Card>
       </div>
 
-      <div className="section-title">Futures positioning (managed money)</div>
+      <h2 className="section-title">Futures positioning (managed money)</h2>
       <div className="grid">
         <Card className="c6" title="Gold" sub="Speculative funds, COMEX">{macro ? <Positioning rows={macro.cftc.gold} name="Gold" /> : <Empty />}</Card>
         <Card className="c6" title="Silver" sub="Speculative funds, COMEX">{macro ? <Positioning rows={macro.cftc.silver} name="Silver" /> : <Empty />}</Card>
       </div>
 
-      <div className="section-title">News flow</div>
+      <h2 className="section-title">News flow</h2>
       <div style={{ marginBottom: 10 }}>
         <Seg value={channels.includes(chan) ? chan : 'all'} onChange={setChan} label="Topic" options={channels.map((c) => ({ v: c, l: c === 'all' ? 'All' : c }))} />
       </div>

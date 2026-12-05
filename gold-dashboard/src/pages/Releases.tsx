@@ -196,7 +196,7 @@ export function Releases() {
 
       {a ? (
         <Fragment key={a.id}>
-          <div className="section-title">{a.name} · {a.periodName}{a.estimate ? ` · ${a.estimate}` : ''}</div>
+          <h2 className="section-title">{a.name} · {a.periodName}{a.estimate ? ` · ${a.estimate}` : ''}</h2>
           <div className="grid">
             <Card className="c5" title="Reading" sub={a.releasedAt ? `Released ${localDateTime(a.releasedAt)}` : 'Released before tracking began'}>
               <div className="row between" style={{ alignItems: 'flex-end', marginBottom: 12 }}>
@@ -249,7 +249,7 @@ export function Releases() {
         </Fragment>
       ) : <Empty />}
 
-      <div className="section-title">Track record</div>
+      <h2 className="section-title">Track record</h2>
       <Card className="pad-0" title="Releases and market checks" sub="Each release as first scored, and how the 2-year yield, dollar and gold moved">
         <div style={{ padding: '0 0 12px' }}><Track rows={reports.track} /></div>
       </Card>
