@@ -16,11 +16,12 @@ import { CORE_KEYS, REPORT, REPORTS, analyzeReport, periodName, type ReportCore,
 import { computeReaction, primaryMove, TICK_FIELDS, type Reaction, type Tick } from '../../../shared/reactions.ts';
 import { isNum, round } from '../../../shared/util.ts';
 import { monthEnds, seasonality } from '../../../shared/seasonality.ts';
+import { buildScorecard } from '../../../shared/scorecard.ts';
 import {
   blsEstimates, buildSchedule, claimsEvents, fedEvents, fromPublished, ismEvents, parseIcs, parseScheduleRows,
   type Agency, type RawItem, type ScheduleBundle, type SchedEvent, type SourceStatus,
 } from '../../../shared/schedule.ts';
-import type { Bar, CalEvent, Dataset, HistoryBundle, LiveBundle, LiveQuote, MacroBundle, NewsItem, PrevReading, ReportAnalysis, ReportsBundle, Snapshot, TrackRow } from '../../../shared/types.ts';
+import type { Bar, CalEvent, DailyBundle, Dataset, HistoryBundle, LiveBundle, LiveQuote, MacroBundle, NewsItem, PrevReading, ReportAnalysis, ReportsBundle, Snapshot, TrackRow } from '../../../shared/types.ts';
 
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -64,8 +65,15 @@ async function cachePut(key: string, v: unknown) {
 
 /** Return a fresh cached value, or load and store it; on failure fall back to the stale copy. */
 async function cached<T>(key: string, ttl: number, source: string, load: () => Promise<T>, valid: (v: T) => boolean = () => true): Promise<T | null> {
-  const c = (await cacheGet<T>([key]))[key];
+  const got = await cacheGet<any>([key, `${key}~fail`]);
+  const c = got[key] as { at: number; v: T } | undefined, fail = got[`${key}~fail`] as { at: number; v: { msg: string } } | undefined;
   if (c && Date.now() - c.at < ttl) { health[source] ??= { ok: true, at: new Date(c.at).toISOString() }; return c.v; }
+  // after a failure, keep serving the last good copy and wait before asking the source again (min(ttl, 10 min)),
+  // so a source that is refusing us is not asked again on every two-minute run
+  if (c && fail && fail.at > c.at && Date.now() - fail.at < Math.min(ttl, 10 * MIN)) {
+    health[source] = { ok: false, at: new Date(c.at).toISOString(), note: fail.v.msg.slice(0, 240) };
+    return c.v;
+  }
   try {
     const v = await load();
     if (!valid(v)) throw new Error('empty or invalid response');
@@ -75,7 +83,8 @@ async function cached<T>(key: string, ttl: number, source: string, load: () => P
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     errors.push(`${source}: ${msg}`);
-    health[source] = { ok: false, at: c ? new Date(c.at).toISOString() : null, note: msg.slice(0, 120) };
+    health[source] = { ok: false, at: c ? new Date(c.at).toISOString() : null, note: msg.slice(0, 240) };
+    if (c) await cachePut(`${key}~fail`, { msg });
     return c ? c.v : null;
   }
 }
@@ -194,6 +203,33 @@ async function macro(now: Date) {
   await sql`delete from gold.runs where ran_at < now() - interval '7 days'`;
 }
 
+/** The scorecard for both metals, from the files the other tasks publish (the same inputs the page uses). */
+async function scorecards(live: LiveBundle, now: Date): Promise<LiveBundle['scorecard']> {
+  const pub = async <T,>(f: string): Promise<T | null> => {
+    try {
+      const r = await fetch(`${SB_URL}/storage/v1/object/public/${BUCKET}/data/${f}`, { signal: AbortSignal.timeout(8000) });
+      return r.ok ? (await r.json()) as T : (await r.body?.cancel(), null);
+    } catch { return null; }
+  };
+  const [reports, macroB, dailyB] = await Promise.all([pub<ReportsBundle>('reports.json'), pub<MacroBundle>('macro.json'), pub<DailyBundle>('daily.json')]);
+  const one = (metal: 'gold' | 'silver') => buildScorecard({ live, reports, cftc: macroB?.cftc[metal], season: dailyB?.seasonality?.[metal], metal, now });
+  return { gold: one('gold'), silver: one('silver') };
+}
+
+/** Drop health entries for sources the function no longer reads: retired names, and any entry not refreshed for 3 days. */
+const RETIRED_SOURCES = ['Economic calendar (next week)'];
+function pruneHealth(h: Health, now: Date): Health {
+  const out: Health = {};
+  for (const [k, v] of Object.entries(h)) {
+    if (RETIRED_SOURCES.includes(k)) continue;
+    const seen = (v as { seen?: string }).seen;
+    if (seen && now.getTime() - Date.parse(seen) > 3 * 24 * HOUR) continue;
+    out[k] = v;
+  }
+  for (const k of Object.keys(health)) if (out[k]) out[k] = { ...out[k], seen: now.toISOString() };
+  return out;
+}
+
 // ---------- live task: quotes, charts, calendar, news → assessment ----------
 
 const CNBC_SYMS = [...INDICATORS.filter((d) => d.cnbc).map((d) => d.cnbc!), '@SP.1'];   // S&P futures trade before the 9:30 open
@@ -218,21 +254,44 @@ const NEWS_QUERIES = [
   'gold prices when:1d', 'bullion when:1d', 'silver prices when:1d', 'Federal Reserve rates when:1d',
   'Treasury yields dollar when:1d', '"central bank" gold OR "gold ETF" OR "gold demand" when:3d',
 ];
+// second source, used when Google News returns too little (it has started refusing some requests from cloud hosts)
+const BING_QUERIES = ['gold prices', 'silver prices', 'Federal Reserve interest rates', 'Treasury yields dollar', 'central bank gold buying'];
+const NEWS_MAX_AGE = 3 * 24 * HOUR;
+
+/** Fetch feeds with staggered starts (gentler on the source than a burst); returns the items and a note on failed feeds. */
+async function readFeeds(name: string, urls: string[]): Promise<{ items: Omit<NewsItem, 'channel'>[]; failed: string[] }> {
+  const res = await Promise.all(urls.map(async (u, i) => {
+    await new Promise((s) => setTimeout(s, 300 * i));
+    try {
+      const got = parseRss(await (await http(u, {}, 1, 8000)).text());
+      return got.length ? { got, err: null } : { got, err: 'empty' };
+    } catch (e) { return { got: [], err: e instanceof Error ? e.message : String(e) }; }
+  }));
+  const errs = res.map((r) => r.err).filter((x): x is string => !!x);
+  return {
+    items: res.flatMap((r) => r.got),
+    failed: errs.length ? [`${name}: ${errs.length}/${urls.length} feeds failed (${[...new Set(errs)].join(', ')})`] : [],
+  };
+}
 
 async function loadNews(): Promise<NewsItem[]> {
+  const google = await readFeeds('Google News', NEWS_QUERIES.map((q) => `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`));
+  let raw = google.items, notes = google.failed;
+  if (raw.length < 8) {
+    const bing = await readFeeds('Bing News', BING_QUERIES.map((q) => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&mkt=en-US`));
+    raw = raw.concat(bing.items);
+    notes = notes.concat(bing.failed);
+  }
   const all: NewsItem[] = [];
   const seen = new Set<string>();
-  const res = await Promise.allSettled(NEWS_QUERIES.map((q) => http(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`).then((r) => r.text())));
-  for (const r of res) {
-    if (r.status !== 'fulfilled') continue;
-    for (const it of parseRss(r.value)) {
-      const k = it.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').slice(0, 70);
-      if (seen.has(k) || isNoiseHeadline(it.title)) continue;
-      seen.add(k);
-      all.push({ ...it, channel: classifyHeadline(it.title) });
-    }
+  const cutoff = Date.now() - NEWS_MAX_AGE;
+  for (const it of raw) {
+    const k = it.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').slice(0, 70);
+    if (seen.has(k) || isNoiseHeadline(it.title) || Date.parse(it.time) < cutoff) continue;
+    seen.add(k);
+    all.push({ ...it, channel: classifyHeadline(it.title) });
   }
-  if (!all.length) throw new Error('no headlines');
+  if (!all.length) throw new Error(`no headlines${notes.length ? ': ' + notes.join('; ') : ''}`);
   return all.sort((a, b) => (a.time < b.time ? 1 : -1)).slice(0, 40);
 }
 
@@ -275,7 +334,7 @@ async function live(now: Date) {
 
   // merge health from slower tasks so the page can show one status
   const stored = (await cacheGet<Health>(['health'])).health?.v ?? {};
-  const mergedHealth = { ...stored, ...health };
+  const mergedHealth = pruneHealth({ ...stored, ...health }, now);
   await cachePut('health', mergedHealth);
 
   if (!quotes) throw new Error('no live quotes and no cached quotes');
@@ -285,6 +344,7 @@ async function live(now: Date) {
     bars: { gold: { h1: gBars.h1, d1: gBars.d1 }, silver: { h1: sBars.h1, d1: sBars.d1 } },
     health: mergedHealth, release: brief,
   }, now);
+  bundle.scorecard = await scorecards(bundle, now);
   await recordTick(quotes, now);
   await upload('data/live.json', bundle, 15);
   await upload('data/charts.json', { v: 1, generatedAt: now.toISOString(), gold: gBars, silver: sBars }, 30);
@@ -600,7 +660,7 @@ Deno.serve(async (req) => {
     else await live(now);
     if (task !== 'live') {
       const stored = (await cacheGet<Health>(['health'])).health?.v ?? {};
-      await cachePut('health', { ...stored, ...health });
+      await cachePut('health', pruneHealth({ ...stored, ...health }, now));
     }
   } catch (e) {
     ok = false;

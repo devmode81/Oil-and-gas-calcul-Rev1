@@ -38,7 +38,8 @@ function PillarCell({ p, lead }: { p: Pillar; lead?: boolean }) {
 export function ScorecardCard({ metal }: { metal: Metal }) {
   const { live, reports, macro, daily } = useData();
   const sc = useMemo(
-    () => (live ? buildScorecard({ live, reports, cftc: macro?.cftc[metal], season: daily?.seasonality?.[metal], metal, now: new Date() }) : null),
+    // the refresh function publishes the scorecard; compute it here only for an older live.json without one
+    () => (live ? live.scorecard?.[metal] ?? buildScorecard({ live, reports, cftc: macro?.cftc[metal], season: daily?.seasonality?.[metal], metal, now: new Date() }) : null),
     [live, reports, macro, daily, metal],
   );
   if (!sc) return <Card><Empty /></Card>;

@@ -1,6 +1,6 @@
 # Gold Intelligence: audit reference
 
-Generated 2026-12-05T18:15:17.814Z by `audit/gen-doc.mjs` from `audit/inventory.mjs` and the live public data files.
+Generated 2026-12-05T18:27:34.960Z by `audit/gen-doc.mjs` from `audit/inventory.mjs` and the live public data files.
 
 This document and the audit console are **read-only**. They describe and display the published data; they never write, trigger a refresh, change scoring parameters or affect the live dashboard. The app's own code, build settings and deployed build were not changed to produce them.
 
@@ -61,16 +61,16 @@ The console runs only on your own machine and has six tabs:
 
 All files are served from `https://ctcqnsyjowxlbegpctkm.supabase.co/storage/v1/object/public/gold-dashboard/`. Every data file carries a `generatedAt` ISO timestamp, and the HTTP `Last-Modified` header gives the storage write time.
 
-| File | Written by | App re-reads | Holds | Status at 2026-12-05T18:15Z | generatedAt |
+| File | Written by | App re-reads | Holds | Status at 2026-12-05T18:27Z | generatedAt |
 |---|---|---|---|---|---|
-| `data/live.json` | gold-live (every 2 min) | 60 s | Quotes and indicator readings, both metal assessments (composite scores, groups, members, confidence), technical frames, event risk, this week's calendar, headlines, "why is gold moving", narratives, previous reading, per-source health. | 200 | 2026-12-05T18:14:00.554Z |
+| `data/live.json` | gold-live (every 2 min) | 60 s | Quotes and indicator readings, both metal assessments (composite scores, groups, members, confidence), technical frames, event risk, this week's calendar, headlines, "why is gold moving", narratives, previous reading, per-source health. | 200 | 2026-12-05T18:26:02.194Z |
 | `data/daily.json` | gold-daily (:07 and :37 each hour) | 10 min | Five years of daily series for every indicator, the backtest (scores, group readings, forward returns, stats, weights) per metal and horizon, rolling regime correlations, seasonality. | 200 | 2026-12-05T18:07:00.901Z |
 | `data/macro.json` | gold-macro (every 6 h) and release retries | 15 min | Periodic US release views (latest, history, surprise, next date), CFTC positioning rows, FOMC dates, the Fed target range. | 200 | 2026-12-05T18:13:00.090Z |
-| `data/reports.json` | gold-reports (every 5 min) | 2 min | Component-level analysis of each official report (jobs, CPI, PPI, JOLTS, PCE, GDP), market-reaction checks, the track record. | 200 | 2026-12-05T18:11:01.012Z |
-| `data/schedule.json` | gold-schedule (hourly) | 5 min | The next 12 months of relevant US releases with impact, basis (official / estimated / confirmed) and moved-date flags, plus calendar-source status. | 200 | 2026-12-05T17:19:00.529Z |
-| `data/charts.json` | gold-live (every 2 min) | 5 min | Gold and silver futures bars: 15-minute, 1-hour and daily. Each bar is [unix seconds, open, high, low, close, volume]. | 200 | 2026-12-05T18:14:00.554Z |
+| `data/reports.json` | gold-reports (every 5 min) | 2 min | Component-level analysis of each official report (jobs, CPI, PPI, JOLTS, PCE, GDP), market-reaction checks, the track record. | 200 | 2026-12-05T18:26:02.051Z |
+| `data/schedule.json` | gold-schedule (hourly) | 5 min | The next 12 months of relevant US releases with impact, basis (official / estimated / confirmed) and moved-date flags, plus calendar-source status. | 200 | 2026-12-05T18:19:01.085Z |
+| `data/charts.json` | gold-live (every 2 min) | 5 min | Gold and silver futures bars: 15-minute, 1-hour and daily. Each bar is [unix seconds, open, high, low, close, volume]. | 200 | 2026-12-05T18:26:02.194Z |
 | `data/history.json` | gold-live (a snapshot every 30 min) | 5 min | Saved live readings: price, score, bias and confidence for both metals, technical score and event-risk level. | 200 | 2026-12-05T18:02:01.041Z |
-| `app/manifest.json` | scripts/publish-app.mjs (on each UI publish) | shell checks every 10 min | The current app build version and the paths of its JS and CSS files. A new version makes open pages reload themselves. | 200 | version ac4ead7520f4 |
+| `app/manifest.json` | scripts/publish-app.mjs (on each UI publish) | shell checks every 10 min | The current app build version and the paths of its JS and CSS files. A new version makes open pages reload themselves. | 200 | version e9b44bf8fd79 |
 
 The refresh schedule (Postgres pg_cron, server side) is: live every 2 min; reports at minutes 1-59/5; daily at :07 and :37; macro at :13 every 6 h; schedule at :19 hourly; prune daily at 03:41 UTC.
 
@@ -91,6 +91,7 @@ The refresh schedule (Postgres pg_cron, server side) is: live every 2 min; repor
 | Indicator tiles | hover | Hovering a tile shows the indicator's explanation; hovering the sparkline shows the date and value under the pointer; the dot's title gives its signal for gold. | Indicator definition, recent daily values. | `live.indicators[id]: value, d1, d5, d20, asOf, stale, spark`<br>`daily.dates (dates for the sparkline)`<br>`signal from live.gold.horizons.short.groups[].members[]` |
 | Price/time charts (TradingView lightweight-charts) | chart control | Crosshair hover updates the legend with each series' value and the time; drag to pan and scroll/pinch to zoom (vertical touch drag is disabled so the page still scrolls). Charts refit when their range or metal changes. | Exact values at any point. |  |
 | Bar and column mini-charts | hover | Hovering a bar shows a tooltip with its period and value. | Exact period values. |  |
+| Footer data-source status | expandable section | Click to expand a list of every data source with its status and when it last updated. | How many sources are delayed, which ones, and for how long the page has been showing their last good data; BLS is marked as a known limitation. | `live.health` |
 | Footer "TradingView" link | external link | Opens tradingview.com in a new tab (chart library attribution). | Nothing about the data. |  |
 
 ## 5. The eight pages
@@ -120,7 +121,7 @@ The refresh schedule (Postgres pg_cron, server side) is: live every 2 min; repor
 | **Technical momentum card** | display, hover | Hovering a timeframe chip shows its RSI. | Overall trend state and score, the state on 1H, 4H, D and W, a note. | `live.technical.gold.{state,score,note,frames[].{tf,state,rsi}}` |
 | **Event risk card** | display | — | Low / Elevated / High, the reason, and the next high-impact event with countdown. | `live.eventRisk.{level,reason,next}` |
 | **Coming up strip** | links | "Full year →" opens #/calendar/year. After a release, "Read: &lt;stance&gt;" opens #/releases/&lt;report&gt;. | Releases due within 3 days: impact, countdown, title, period, local time, publisher, forecast or actual, "estimated" or "moved from" tags (hover for detail), and after release the report reading and market-check verdict. If none, the next high-impact release. | `schedule.events (filtered client-side)`<br>`reports.reports (matched within 12 h)` |
-| **Gold scorecard** | links | Each pillar is a link: Fundamental → #/engine, Economic releases → #/releases, Futures positioning → #/global, Seasonality and Technical trend → #/metals. | Five pillars on −100..+100 with labels and explanations, the agreement count, a summary sentence. Not summed. | `client-side buildScorecard() (see Client-side calculations)` |
+| **Gold scorecard** | links | Each pillar is a link: Fundamental → #/engine, Economic releases → #/releases, Futures positioning → #/global, Seasonality and Technical trend → #/metals. | Five pillars on −100..+100 with labels and explanations, the agreement count, a summary sentence. Not summed. | `live.scorecard.gold (published); fallback client-side buildScorecard()` |
 | **The seven core indicators** | tiles, hover | See global tile behaviour. | DXY, US 10Y, US 2Y, Real 10Y (TIPS), Breakeven 10Y, S&P 500, VIX: value, 1-day change, 90-day sparkline, 5-day and 20-day change, signal for gold (blue/red/grey dot). US 10Y has no dot: it is counted through its two parts. | `live.indicators.{dxy,us10y,us2y,real10,be10,spx,vix}`<br>`member signals from live.gold.horizons.short` |
 | **Why is gold moving?** | link | "Details" opens #/releases when a release was today. | Headline and detail, drivers in line with and against the move, gold's move in EUR, JPY and CNY, today's official release. | `live.why.{headline,detail,consistent,against,crossCcy}`<br>`live.narrative.gold.release` |
 | **Assessment** | display | — | Assessment text, horizon text, supporting and opposing drivers, feeders, invalidation levels, what changed, price confirmation, caveats. | `live.narrative.gold` |
@@ -217,7 +218,7 @@ The refresh schedule (Postgres pg_cron, server side) is: live every 2 min; repor
 | **Candle chart** | chart | Crosshair; legend shows OHLC close and each moving average. | Futures candles with EMA 20, EMA 50 and MA 200 (simple). | `charts[metal][tf] (MAs computed client-side)` |
 | **Technical momentum card and Timeframes table** | display, hover | Chip hover shows RSI. | Per timeframe (1H, 4H, D, W): trend, RSI 14, distance from EMA 50 and MA 200, MACD histogram sign. | `live.technical[metal].frames[].{tf,state,rsi,close,ema50,ma200,macdHist}` |
 | **Related markets tiles** | tiles | Global tile behaviour. | Gold: GLD, gold futures, miners (GDX), gold volatility (GVZ), gold/silver ratio, CFTC net. Silver: SLV, silver futures, ratio, copper, solar equities, CFTC net. | `live.indicators.{gld,gc,gdx,gvz,gsr,cftcGold} or {slv,si,gsr,copper,tan,cftcSilver}` |
-| **Scorecard** | links | Same as Command Centre, for the selected metal. | Five pillars for the selected metal. | `client-side buildScorecard()` |
+| **Scorecard** | links | Same as Command Centre, for the selected metal. | Five pillars for the selected metal. | `live.scorecard[metal] (published); fallback client-side buildScorecard()` |
 | **Seasonality card** | hover | Hover a month for average, median, years up, best and worst. | Average monthly return over 15 years plus this year, years up, current month marked. | `daily.seasonality[metal].{from,to,months[]}` |
 | **Outlook card and Assessment** | segmented toggle | Horizon toggle as on the Command Centre. | The selected metal's composite and narrative. | `live[metal].horizons[hz]`<br>`live.narrative[metal]` |
 
@@ -324,7 +325,7 @@ These values do not appear in any data file. The app computes them from the file
 
 | What | Shown on | Code | Inputs and rule |
 |---|---|---|---|
-| **Scorecard (5 pillars, agreement count, summary)** | Command Centre, Gold & Silver | `shared/scorecard.ts buildScorecard()` | live[metal].horizons.short (fundamental), reports.reports (economic releases: last 3 periods of each report weighted 1, 1/2, 1/4; jobs and CPI weigh most), macro.cftc[metal] (positioning: 4-week change in net longs vs its usual size, trimmed 40% at a 3-year extreme), daily.seasonality[metal] (current month), live.technical[metal].score |
+| **Scorecard (5 pillars, agreement count, summary)** | Command Centre, Gold & Silver | `shared/scorecard.ts buildScorecard(); published as live.scorecard by the refresh function, the page computes it only if that is missing` | live[metal].horizons.short (fundamental), reports.reports (economic releases: last 3 periods of each report weighted 1, 1/2, 1/4; jobs and CPI weigh most), macro.cftc[metal] (positioning: 4-week change in net longs vs its usual size, trimmed 40% at a 3-year extreme), daily.seasonality[metal] (current month), live.technical[metal].score |
 | **Coming up list** | Command Centre | `shared/schedule.ts nearEvents(), dropAt()` | schedule.events: due within 3 days, or released and not yet past the hold (3 h after release; high impact until the New York close). Released items are matched to reports.reports within 12 h for the reading and verdict. |
 | **Group contribution bars** | Outlook card (Command Centre, Gold & Silver) | `src/components/widgets.tsx groupContrib()` | Sum of member contrib in each live[metal].horizons[hz].groups[] |
 | **Day change in dollars on the hero** | Command Centre | `src/pages/Command.tsx` | live.indicators.gold.value − live.indicators.gold.prev |
@@ -378,13 +379,13 @@ None of these is needed to audit what the dashboard displays. Server-side run hi
 
 ## 11. Snapshot at generation time
 
-Values as published at 2026-12-05T18:15:17.814Z. They change every few minutes; re-run `node audit/gen-doc.mjs` or open the console for current values.
+Values as published at 2026-12-05T18:27:34.960Z. They change every few minutes; re-run `node audit/gen-doc.mjs` or open the console for current values.
 
 ### Composite scores
 
 | Metal, horizon | Score | Outlook | Strength | Confidence | Drivers bull/bear/neutral/none | Σ member points |
 |---|---|---|---|---|---|---|
-| gold, short | -63.9 | Bearish | strong | 71 (High) | 0/5/1/0 | -63.9 |
+| gold, short | -63.9 | Bearish | strong | 69 (Medium) | 0/5/1/0 | -63.9 |
 | gold, medium | -85.4 | Bearish | strong | 91 (High) | 0/5/1/0 | -85.4 |
 | silver, short | -23.9 | Bearish | moderate | 68 (Medium) | 4/4/2/0 | -23.9 |
 | silver, medium | -64.5 | Bearish | strong | 88 (High) | 2/7/1/0 | -64.4 |
@@ -429,13 +430,12 @@ Values as published at 2026-12-05T18:15:17.814Z. They change every few minutes; 
 | BLS releases | ok | 2026-12-05T09:47:34.691Z |  |
 | CFTC positioning | ok | 2026-12-05T15:07:01.573Z |  |
 | Census indicator calendar | ok | 2026-12-05T10:04:05.254Z |  |
-| Daily charts | ok | 2026-12-05T17:14:02.372Z |  |
-| Economic calendar (next week) | **failing** | — | HTTP 404 |
-| Economic calendar | ok | 2026-12-05T17:52:02.652Z |  |
+| Daily charts | ok | 2026-12-05T18:16:02.102Z |  |
+| Economic calendar | ok | 2026-12-05T18:24:02.473Z |  |
 | FOMC calendar | ok | 2026-12-05T09:02:05.946Z |  |
-| Headlines | **failing** | 2026-12-05T17:18:03.331Z | no headlines |
-| Intraday charts | ok | 2026-12-05T18:14:01.409Z |  |
-| Live quotes | ok | 2026-12-05T18:14:01.255Z |  |
+| Headlines | ok | 2026-12-05T18:26:13.586Z |  |
+| Intraday charts | ok | 2026-12-05T18:26:02.725Z |  |
+| Live quotes | ok | 2026-12-05T18:26:02.638Z |  |
 | Market history | ok | 2026-12-05T18:07:01.212Z |  |
 | Monthly history | ok | 2026-12-05T13:18:42.268Z |  |
 | NY Fed rates | ok | 2026-12-05T15:37:01.937Z |  |
@@ -447,12 +447,10 @@ Values as published at 2026-12-05T18:15:17.814Z. They change every few minutes; 
 ## 12. Observations
 
 - **Reconciliation:** for all four composites (gold and silver, short and medium), the member points sum to the published score. The largest difference is 0.10 points, which is rounding.
-- **Source health:** 3 source(s) reporting a failure at generation time:
-  - Headlines: no headlines (last attempt 2026-12-05T17:18:03.331Z). Not a known limitation: the news source returned no headlines at its last attempt, so the page keeps showing the last good headlines. Worth checking server-side.
-  - BLS release calendar: HTTP 403. Known and documented: bls.gov refuses automated requests, so BLS dates beyond the current week are estimates until the weekly calendar confirms them.
-  - Economic calendar (next week): HTTP 404. The next-week calendar file was not found; this week's feed is reported separately. Whether the file is simply not published yet should be checked; until it appears, next week's events come only from the year-ahead schedule.
+- **Source health:** 1 source(s) reporting a failure at generation time:
+  - BLS release calendar: HTTP 403 (no good data yet). Known and documented: bls.gov refuses automated requests, so BLS dates beyond the current week are estimates until the weekly calendar confirms them.
   The app keeps showing the last good data for a failing source.
-- **Confidence vs price confirmation (gold, short):** confidence is 71 (High) while price confirmation is 0.04 of 1, because gold moved against the bearish read (today +1.19%). Agreement, coverage and freshness supply 60 of the points; confirmation carries only 20% of the weight. This is how the model is specified (shared/engine.ts), but an auditor may want to judge whether "High" confidence should be possible when price is not confirming.
-- **Browser-side calculations:** the scorecard and some chart overlays exist only in the browser (section 8), not in the data files. The console reproduces them with the same code; an auditor working from the JSON alone must recompute them.
+- **Confidence vs price confirmation (gold, short):** price confirmation is 0.04 of 1, because gold moved against the bearish read (today +1.19%). Confidence is 69 (Medium): the engine capped it below High because price is not confirming (shared/engine.ts, CONFIRM_CAP_BELOW).
+- **Browser-side calculations:** the scorecard is published in `live.scorecard` by the refresh function (the console checks it against its own recomputation); chart overlays and the other items in section 8 exist only in the browser, not in the data files. The console reproduces them with the same code.
 - **Two different "technical" calculations:** the moving averages on the Gold & Silver candle chart are computed in the browser from `charts.json` bars. The Technical momentum card and timeframe table come from `live.technical`, computed by the refresh function on its own 1H/4H/D/W frames. Small differences between the two are expected.
 - **Weight lab:** the History weight lab is a client-side what-if. It does not change the live model or the published data.

@@ -223,23 +223,24 @@ ${snap.join('\n')}
 
 const KNOWN = {
   'BLS release calendar': 'Known and documented: bls.gov refuses automated requests, so BLS dates beyond the current week are estimates until the weekly calendar confirms them.',
-  'Economic calendar (next week)': 'The next-week calendar file was not found; this week\'s feed is reported separately. Whether the file is simply not published yet should be checked; until it appears, next week\'s events come only from the year-ahead schedule.',
-  'Headlines': 'Not a known limitation: the news source returned no headlines at its last attempt, so the page keeps showing the last good headlines. Worth checking server-side.',
+  'Economic calendar (next week)': 'A leftover entry: the refresh function no longer reads a next-week file. Function v23 and later drop retired entries and any not checked for 3 days.',
+  'Headlines': 'Google News and the Bing News fallback both returned nothing usable; the note above says which feeds failed. The page keeps showing the last good headlines and marks the Headlines card as delayed.',
 };
 const confNote = (() => {
   if (!live) return '';
   const c = live.gold.horizons.short;
-  if (c.confParts.confirmation > 0.2 || c.confLabel === 'Low') return '';
-  return `- **Confidence vs price confirmation (gold, short):** confidence is ${c.confidence} (${c.confLabel}) while price confirmation is ${c.confParts.confirmation.toFixed(2)} of 1, because gold moved against the ${c.bias} read (today ${sg(live.indicators.gold?.d1, 2)}%). Agreement, coverage and freshness supply ${Math.round(30 * c.confParts.agreement + 20 * c.confParts.coverage + 10 * c.confParts.freshness)} of the points; confirmation carries only 20% of the weight. This is how the model is specified (shared/engine.ts), but an auditor may want to judge whether "High" confidence should be possible when price is not confirming.`;
+  if (c.confParts.confirmation > 0.3 || c.bias === 'neutral') return '';
+  const capped = c.confReasons.some((r) => r.startsWith('Capped'));
+  return `- **Confidence vs price confirmation (gold, short):** price confirmation is ${c.confParts.confirmation.toFixed(2)} of 1, because gold moved against the ${c.bias} read (today ${sg(live.indicators.gold?.d1, 2)}%). Confidence is ${c.confidence} (${c.confLabel})${capped ? ': the engine capped it below High because price is not confirming (shared/engine.ts, CONFIRM_CAP_BELOW)' : ''}.`;
 })();
 const failing = live ? Object.entries(live.health).filter(([, h]) => !h.ok) : [];
 const comps = live ? ['gold', 'silver'].flatMap((m) => ['short', 'medium'].map((h) => { const c = live[m].horizons[h]; return Math.abs(c.groups.reduce((s, g) => s + g.members.reduce((t, x) => t + x.contrib, 0), 0) - c.score); })) : [];
 doc.push(`## 12. Observations
 
 - **Reconciliation:** for all four composites (gold and silver, short and medium), the member points sum to the published score. The largest difference is ${n(Math.max(...comps, 0), 2)} points, which is rounding.
-- **Source health:** ${failing.length ? `${failing.length} source(s) reporting a failure at generation time:\n${failing.map(([k, h]) => `  - ${k}: ${[...new Set((h.note ?? 'no note').replace(/https?:\/\/\S+?:\s*/g, '').split(/\s*\|\s*/))].join(', ')}${h.at ? ` (last attempt ${h.at})` : ''}.${KNOWN[k] ? ` ${KNOWN[k]}` : ''}`).join('\n')}\n  The app keeps showing the last good data for a failing source.` : 'every source reported OK at generation time.'}
+- **Source health:** ${failing.length ? `${failing.length} source(s) reporting a failure at generation time:\n${failing.map(([k, h]) => `  - ${k}: ${[...new Set((h.note ?? 'no note').replace(/https?:\/\/\S+?:\s*/g, '').split(/\s*\|\s*/))].join(', ')}${h.at ? ` (last good data ${h.at})` : ' (no good data yet)'}.${KNOWN[k] ? ` ${KNOWN[k]}` : ''}`).join('\n')}\n  The app keeps showing the last good data for a failing source.` : 'every source reported OK at generation time.'}
 ${confNote}
-- **Browser-side calculations:** the scorecard and some chart overlays exist only in the browser (section 8), not in the data files. The console reproduces them with the same code; an auditor working from the JSON alone must recompute them.
+- **Browser-side calculations:** ${live?.scorecard ? 'the scorecard is published in \`live.scorecard\` by the refresh function (the console checks it against its own recomputation); ' : 'the scorecard is computed in the browser; '}chart overlays and the other items in section 8 exist only in the browser, not in the data files. The console reproduces them with the same code.
 - **Two different "technical" calculations:** the moving averages on the Gold & Silver candle chart are computed in the browser from \`charts.json\` bars. The Technical momentum card and timeframe table come from \`live.technical\`, computed by the refresh function on its own 1H/4H/D/W frames. Small differences between the two are expected.
 - **Weight lab:** the History weight lab is a client-side what-if. It does not change the live model or the published data.
 `);

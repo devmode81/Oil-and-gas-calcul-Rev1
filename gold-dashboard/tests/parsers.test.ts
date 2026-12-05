@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  parseBls, parseCftc, parseCnbc, parseDbnomics, parseEffr, parseFomc, parseForexFactory, parseRss,
+  parseBls, parseCftc, parseCnbc, parseDbnomics, parseEffr, parseFomc, parseForexFactory, parseRss, unwrapLink,
   parseTreasuryCsv, parseYahooBars, parseYahooSpark, classifyHeadline, parseEpu,
 } from '../shared/parsers.ts';
 
@@ -63,6 +63,15 @@ describe('parsers on real captured responses', () => {
     expect(items[0].title.length).toBeGreaterThan(10);
     expect(items[0].source.length).toBeGreaterThan(1);
     expect(items[0].title.endsWith(` - ${items[0].source}`)).toBe(false);
+  });
+  it('Bing News RSS: source tag and redirect links', () => {
+    // shape of a Bing News RSS item (synthetic sample, not a captured feed)
+    const xml = `<rss><channel><item><title>Gold steadies as dollar eases</title>
+      <link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;tid=x&amp;url=https%3a%2f%2fexample.com%2fgold-story&amp;c=1&amp;mkt=en-us</link>
+      <description>…</description><pubDate>Sat, 05 Dec 2026 16:30:00 GMT</pubDate><News:Source>Example Wire</News:Source></item></channel></rss>`;
+    const [it0] = parseRss(xml);
+    expect(it0).toMatchObject({ title: 'Gold steadies as dollar eases', link: 'https://example.com/gold-story', source: 'Example Wire', time: '2026-12-05T16:30:00.000Z' });
+    expect(unwrapLink('https://example.com/a')).toBe('https://example.com/a');
   });
   it('FOMC calendar 2026–2027', () => {
     const f = parseFomc(fx('fomc.html'));

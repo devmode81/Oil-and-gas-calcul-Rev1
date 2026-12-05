@@ -11,6 +11,7 @@ import { resampleHours } from '../../shared/technical.ts';
 import { ema, sma } from '../../shared/util.ts';
 import { BIAS_THRESHOLD, CORE7, FEEDERS, IND, LEAN_THRESHOLD, MODELS, type HorizonId, type Metal } from '../../shared/registry.ts';
 import { CORE_KEYS } from '../../shared/reports.ts';
+import { CONFIRM_CAP_BELOW, HIGH_CONF } from '../../shared/engine.ts';
 import type { FileMeta } from './loader';
 import { FILES } from '../inventory.mjs';
 
@@ -145,13 +146,15 @@ const PARTS = [['agreement', 30], ['coverage', 20], ['freshness', 10], ['regime'
 
 export function ConfidencePanel({ live, metal, hz }: { live: LiveBundle; metal: Metal; hz: HorizonId }) {
   const c = live[metal].horizons[hz];
-  const total = PARTS.reduce((s, [k, w]) => s + c.confParts[k] * w, 0) - (c.liquidityStress ? 15 : 0);
+  const raw = PARTS.reduce((s, [k, w]) => s + c.confParts[k] * w, 0) - (c.liquidityStress ? 15 : 0);
+  const capped = c.bias !== 'neutral' && c.confParts.confirmation <= CONFIRM_CAP_BELOW && raw >= HIGH_CONF;
+  const total = capped ? HIGH_CONF - 1 : raw;
   return (
     <Section title="Confidence" sub={<Src p={`live.${metal}.horizons.${hz}.confParts`} />}>
       <T head={['Part', 'Value 0..1', 'Weight', 'Points']} rows={PARTS.map(([k, w]) => [k, n(c.confParts[k], 3), w, n(c.confParts[k] * w, 2)])} />
       <KV rows={[
         ['Published confidence', <b>{c.confidence} ({c.confLabel})</b>],
-        ['Σ points', <Check ok={Math.abs(Math.max(0, Math.min(100, total)) - c.confidence) <= 1}>{n(total, 2)}{c.liquidityStress ? ' (includes −15 for liquidity stress)' : ''} vs published {c.confidence}</Check>],
+        ['Σ points', <Check ok={Math.abs(Math.max(0, Math.min(100, total)) - c.confidence) <= 1}>{n(raw, 2)}{c.liquidityStress ? ' (includes −15 for liquidity stress)' : ''}{capped ? `, capped at ${HIGH_CONF - 1} because confirmation ≤ ${CONFIRM_CAP_BELOW}` : ''} vs published {c.confidence}</Check>],
         ['How the parts are set', 'agreement: weighted share of group strength on the score\'s side (neutral: how quiet the groups are) · coverage and freshness: base-weighted share of inputs with data / updated recently · regime: holding 1, weak 0.5, inverted 0 · confirmation: from the metal\'s own z-scored move (shared/engine.ts)'],
         ['Reasons shown', c.confReasons.join(' · ') || '—'],
       ]} />
@@ -206,12 +209,16 @@ export function ScorecardPanel({ live, reports, macro, daily, metal }: { live: L
   const now = useMemo(() => new Date(), []);
   const season = daily?.seasonality?.[metal] ?? null;
   const sc = buildScorecard({ live, reports, cftc: macro?.cftc[metal], season, metal, now });
+  const pub = live.scorecard?.[metal];
   const sr = season ? seasonRead(season, now, metal) : null;
   const cftc = macro?.cftc[metal] ?? [];
   return (
-    <Section title={`Scorecard: ${metal}`} sub={<><Computed /> shared/scorecard.ts buildScorecard() · always the short horizon, whatever the Horizon switch shows</>}>
+    <Section title={`Scorecard: ${metal}`} sub={<>{pub ? 'published in live.scorecard and recomputed here with' : <Computed />} shared/scorecard.ts buildScorecard() · always the short horizon, whatever the Horizon switch shows</>}>
       <T mono={false} head={['Pillar', 'Score', 'Label', 'Links to', 'Detail']} rows={sc.pillars.map((p) => [p.name, <b className="mono">{sgn(p.score, 0)}</b>, p.label, p.href, p.detail])} />
-      <KV rows={[['Lead (fundamental side)', sc.lead], ['Agree / against / total other pillars', `${sc.agree} / ${sc.against} / ${sc.total}`], ['Summary', sc.summary]]} />
+      <KV rows={[['Lead (fundamental side)', sc.lead], ['Agree / against / total other pillars', `${sc.agree} / ${sc.against} / ${sc.total}`], ['Summary', sc.summary],
+        ['Published copy', pub
+          ? <><Src p={`live.scorecard.${metal}`} /> <Check ok={pub.pillars.every((p, i) => p.score === sc.pillars[i]?.score) && pub.agree === sc.agree}>{pub.pillars.map((p) => sgn(p.score, 0)).join(', ')} · {pub.agree} of {pub.total} agree, vs recomputed here</Check></>
+          : 'not in this live.json (older refresh function); the page computes it in the browser']]} />
       <h4>Inputs</h4>
       <KV rows={[
         ['Fundamental', <><Src p={`live.${metal}.horizons.short.score`} /> = {n(live[metal].horizons.short.score, 1)}</>],

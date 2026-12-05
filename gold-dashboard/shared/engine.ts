@@ -186,7 +186,10 @@ export interface AssessOptions {
   priceId: string;          // gld / slv for returns
 }
 
-const confLabel = (c: number): Composite['confLabel'] => (c >= 70 ? 'High' : c >= 45 ? 'Medium' : 'Low');
+export const HIGH_CONF = 70;
+/** Price confirmation (0..1) at or below which confidence cannot be High. */
+export const CONFIRM_CAP_BELOW = 0.3;
+const confLabel = (c: number): Composite['confLabel'] => (c >= HIGH_CONF ? 'High' : c >= 45 ? 'Medium' : 'Low');
 
 export function assessHorizon(ds: Dataset, metal: Metal, horizon: HorizonId, opts: AssessOptions): Composite {
   const model = MODELS[metal];
@@ -274,6 +277,12 @@ export function assessHorizon(ds: Dataset, metal: Metal, horizon: HorizonId, opt
   if (confirmation >= 0.7 && bias !== 'neutral') confReasons.push(`${metal === 'gold' ? 'Gold' : 'Silver'} price action confirms`);
   if (confirmation <= 0.3 && bias !== 'neutral') confReasons.push(`${metal === 'gold' ? 'Gold' : 'Silver'} price action does not confirm`);
   if (liquidityStress) { confidence -= 15; confReasons.push('Volatility spike: forced selling can override haven demand'); }
+  // High confidence needs the price to be at least not fighting the call: when it moves clearly against a directional
+  // read, cap confidence just below High however well the factors agree
+  if (bias !== 'neutral' && confirmation <= CONFIRM_CAP_BELOW && confidence >= HIGH_CONF) {
+    confidence = HIGH_CONF - 1;
+    confReasons.push('Capped below High while price action does not confirm');
+  }
   confidence = round(clamp(confidence, 0, 100), 0);
 
   // evidence counts and drivers

@@ -330,6 +330,16 @@ tr.nextup td { background: color-mix(in srgb, var(--bull) 7%, transparent); }
 .sk { border-radius: var(--radius); background: linear-gradient(100deg, var(--surface) 40%, var(--surface-2) 50%, var(--surface) 60%); background-size: 300% 100%; border: 1px solid var(--line); animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .foot { max-width: 1440px; margin: 0 auto; padding: 0 20px 28px; color: var(--ink-3); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sources { order: 3; flex-basis: 100%; }
+.sources summary { cursor: pointer; display: inline-flex; align-items: center; gap: 7px; list-style: none; }
+.sources summary::-webkit-details-marker { display: none; }
+.sources summary::after { content: '▸'; font-size: 10px; }
+.sources[open] summary::after { content: '▾'; }
+.sources ul { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 20px; }
+.sources li { display: grid; grid-template-columns: 7px auto 1fr; align-items: baseline; gap: 8px; }
+.sources li b { font-weight: 500; color: var(--ink-2); }
+.sources li .dot { transform: translateY(-1px); }
+.sources p { margin: 4px 0 0; }
 .explain { color: var(--ink-2); font-size: 12.5px; margin: 0; }
 details summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
 details summary:hover { color: var(--ink); }

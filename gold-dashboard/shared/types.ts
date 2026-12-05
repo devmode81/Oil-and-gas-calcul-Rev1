@@ -167,6 +167,8 @@ export interface PrevReading {
   goldPrice: number | null;
 }
 
+import type { Scorecard } from './scorecard.ts';
+
 export interface LiveBundle {
   v: 1;
   generatedAt: string;
@@ -181,7 +183,9 @@ export interface LiveBundle {
   why: WhyMoving;
   narrative: { gold: Narrative; silver: Narrative };
   previous: PrevReading | null;
-  health: Record<string, { ok: boolean; at: string | null; note?: string }>;
+  health: Record<string, { ok: boolean; at: string | null; note?: string; seen?: string }>;
+  /** The scorecard (shared/scorecard.ts), computed by the refresh function from this file, reports.json, macro.json and daily.json. */
+  scorecard?: { gold: Scorecard; silver: Scorecard };   // seen: when a run last checked the source
 }
 
 export interface BacktestStats {

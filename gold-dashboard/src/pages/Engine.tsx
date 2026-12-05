@@ -5,6 +5,7 @@ import { Card, DBar, Meter, Pill, ScoreScale, Seg, stanceSignal } from '../compo
 import { horizonOptions, metalOptions } from '../components/widgets';
 import { CORE7, FEEDERS, IND, MODELS, BIAS_THRESHOLD, LEAN_THRESHOLD, type HorizonId, type Metal } from '../../shared/registry.ts';
 import { isNum } from '../../shared/util.ts';
+import { HIGH_CONF } from '../../shared/engine.ts';
 
 const PARTS: { k: 'agreement' | 'coverage' | 'freshness' | 'regime' | 'confirmation'; name: string; w: number; txt: string }[] = [
   { k: 'agreement', name: 'Agreement', w: 30, txt: 'How many factor groups point the same way, weighted.' },
@@ -66,6 +67,12 @@ export function Engine() {
               ))}
             </tbody>
           </table>
+          {(c.liquidityStress || c.confReasons.some((r) => r.startsWith('Capped'))) && (
+            <p className="small muted" style={{ marginTop: 8 }}>
+              {c.liquidityStress ? 'Minus 15 for a volatility spike. ' : ''}
+              {c.confReasons.some((r) => r.startsWith('Capped')) ? `Capped at ${HIGH_CONF - 1}: confidence cannot be High while ${metal} price action moves against the ${c.bias} read.` : ''}
+            </p>
+          )}
         </Card>
       </div>
 

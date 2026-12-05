@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DataProvider, useData, useRoute, useTick } from './data';
 import { ago, fmt, fmtSigned } from './format';
 import { Delta, Num } from './components/ui';
+import { SourceStatus } from './components/widgets';
 import { ThemeProvider, useTheme } from './theme';
 import { CommandCentre } from './pages/Command';
 import { Macro } from './pages/Macro';
@@ -124,6 +125,7 @@ function Body() {
       <main>{live ? <div className="page" key={page.id}><page.C /></div> : <Skeleton />}</main>
       <footer className="foot">
         <span>Refreshes automatically. Fundamental bias, technical momentum and event risk are assessed separately.</span>
+        <SourceStatus />
         <span>Analysis only, not investment advice · Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a></span>
       </footer>
     </>

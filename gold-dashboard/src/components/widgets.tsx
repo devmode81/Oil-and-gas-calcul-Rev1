@@ -194,8 +194,10 @@ export function NarrativeCard({ live, metal }: { live: LiveBundle; metal: Metal 
 
 export function News({ items, limit = 8, title = 'Headlines' }: { items: NewsItem[]; limit?: number; title?: string }) {
   const list = useMemo(() => items.slice(0, limit), [items, limit]);
+  const h = useData().live?.health?.Headlines;
+  const delayed = h && !h.ok ? `Feed delayed · showing headlines from ${h.at ? ago(h.at) : 'an earlier check'}` : undefined;
   return (
-    <Card title={title}>
+    <Card title={title} sub={delayed}>
       {list.length ? (
         <ul className="list news">
           {list.map((n) => (
@@ -210,6 +212,38 @@ export function News({ items, limit = 8, title = 'Headlines' }: { items: NewsIte
         </ul>
       ) : <Empty>No headlines right now</Empty>}
     </Card>
+  );
+}
+
+/** Sources that fail for a known, documented reason, with what the page does instead. */
+const KNOWN_LIMITS: Record<string, string> = {
+  'BLS release calendar': 'bls.gov refuses automated requests; BLS dates beyond this week are estimated until the weekly calendar confirms them.',
+};
+
+/** Footer line: how many data sources are reporting, expandable to every source and when it last updated. */
+export function SourceStatus() {
+  const { live } = useData();
+  const rows = Object.entries(live?.health ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  if (!rows.length) return null;
+  const down = rows.filter(([k, v]) => !v.ok && !KNOWN_LIMITS[k]);
+  const known = rows.filter(([k, v]) => !v.ok && KNOWN_LIMITS[k]);
+  const summary = down.length
+    ? `${down.length} of ${rows.length} data sources delayed: ${down.map(([k]) => k).join(', ')}`
+    : `All ${rows.length - known.length} live data sources reporting${known.length ? ` · ${known.length} known limitation` : ''}`;
+  return (
+    <details className="sources">
+      <summary><span className={`dot ${down.length ? 'warn' : 'ok'}`} /> {summary}</summary>
+      <ul>
+        {rows.map(([k, v]) => (
+          <li key={k}>
+            <span className={`dot ${v.ok ? 'ok' : KNOWN_LIMITS[k] ? '' : 'warn'}`} />
+            <b>{k}</b>
+            <span>{v.ok ? `updated ${v.at ? ago(v.at) : '—'}` : KNOWN_LIMITS[k] ?? `not responding; showing data from ${v.at ? ago(v.at) : 'an earlier check'}`}</span>
+          </li>
+        ))}
+      </ul>
+      <p>The page keeps showing the last good data from any source that is not responding.</p>
+    </details>
   );
 }
 

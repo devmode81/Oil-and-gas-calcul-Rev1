@@ -259,16 +259,25 @@ const decodeXml = (s: string) =>
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .trim();
 
+/** Bing News wraps each article in a click-tracking redirect; return the article address it carries. */
+export function unwrapLink(link: string): string {
+  if (!/bing\.com\/news\/apiclick/i.test(link)) return link;
+  try {
+    const u = new URL(link).searchParams.get('url');
+    return u && /^https?:\/\//i.test(u) ? u : link;
+  } catch { return link; }
+}
+
 export function parseRss(xml: string): Omit<NewsItem, 'channel'>[] {
   const out: Omit<NewsItem, 'channel'>[] = [];
   const items = xml.match(/<item>[\s\S]*?<\/item>/g) ?? [];
   for (const it of items) {
     const pick = (tag: string) => { const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(it); return m ? decodeXml(m[1]) : ''; };
     let title = pick('title');
-    const source = pick('source');
+    const source = pick('source') || pick('News:Source');   // Google News uses <source>, Bing News <News:Source>
     if (source && title.endsWith(` - ${source}`)) title = title.slice(0, -(source.length + 3));
     const time = Date.parse(pick('pubDate'));
-    const link = pick('link');
+    const link = unwrapLink(pick('link'));
     if (!title || !link || !Number.isFinite(time)) continue;
     out.push({ title, link, source, time: new Date(time).toISOString() });
   }

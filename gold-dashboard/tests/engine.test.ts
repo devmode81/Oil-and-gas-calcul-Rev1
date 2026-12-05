@@ -72,6 +72,18 @@ describe('engine', () => {
     expect(b.confidence).toBeLessThanOrEqual(100);
   });
 
+  it('confidence cannot be High while the price moves against the call', () => {
+    const fresh = new Proxy({}, { get: () => true }) as Record<string, boolean>;
+    const ds = synthetic(1300, 11, { real: 0.4, dxy: 0.025 });
+    const n = ds.dates.length;
+    for (let i = n - 5; i < n; i++) ds.cols.gld[i] = (ds.cols.gld[n - 6] as number) * (1 + 0.012 * (i - n + 6));   // gold rallies ~6% into a bearish read
+    const a = assessHorizon(ds, 'gold', 'short', { fresh, describe: makeDescriber(ds), priceId: 'gld' });
+    expect(a.bias).toBe('bearish');
+    expect(a.confParts.confirmation).toBeLessThanOrEqual(0.3);
+    expect(a.confidence).toBeLessThan(70);
+    expect(a.confLabel).not.toBe('High');
+  });
+
   it('overlap discount shares weight between groups that move together', () => {
     const same = Array.from({ length: 300 }, (_, i) => Math.sin(i / 7));
     const other = Array.from({ length: 300 }, (_, i) => Math.cos(i / 3.1));

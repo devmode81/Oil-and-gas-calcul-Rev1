@@ -129,6 +129,14 @@ The function's own service-role key is fetched at runtime through the management
    - Open Graph / Twitter link-preview tags plus a 1200×630 preview image at `gold-dashboard/app/og.png`.
 6. Warm gold-forward restyle (the current look).
    - Verified: no horizontal overflow on any page at desktop 1440, tablet 820 and phone 390, in both themes; text contrast meets AA on every surface; no console errors.
+7. Read-only audit console in `audit/` (not part of the app build; see `audit/AUDIT.md`).
+8. Fixes from the audit:
+   - Headlines: Google News feeds load with staggered starts, Bing News RSS is a fallback when Google returns too little, and the failure note says which feeds failed and why.
+   - Any failing source now waits min(its cache time, 10 min) before being asked again, serving the last good copy, instead of retrying every 2-minute run.
+   - Health entries for retired sources, or not checked for 3 days, are dropped (removed the stale "Economic calendar (next week)").
+   - Confidence is capped below High while price action does not confirm the call; the Engine page says so when it applies.
+   - The scorecard is computed by the refresh function and published as `live.scorecard` (the page falls back to computing it).
+   - Footer shows data-source status (expandable list; BLS marked as a known limitation); Headlines cards say when the feed is delayed.
 
 ## 7. Open items and ideas (not started)
 
@@ -485,7 +493,7 @@ Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. 
    - Whether the usual relationships are holding right now: 20
    - Whether the metal's own price confirms: 20
 
-   A strong score with broken relationships gets low confidence.
+   A strong score with broken relationships gets low confidence. A volatility spike takes off 15. Confidence cannot be High (it is capped at 69) while the metal's price moves clearly against a bullish or bearish read (price confirmation 0.3 or less).
 5. **Regime awareness.**
    - The textbook links break for long stretches. For example, gold rallied with high real yields in 2023–24 on central-bank buying.
    - The History page plots the rolling 120-day correlation of each driver with gold.

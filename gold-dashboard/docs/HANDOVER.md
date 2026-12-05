@@ -40,7 +40,7 @@ Those weights, the seven areas, the ORB rules and the no-bot rule are all kept. 
    - Whether the usual relationships are holding right now: 20
    - Whether the metal's own price confirms: 20
 
-   A strong score with broken relationships gets low confidence.
+   A strong score with broken relationships gets low confidence. A volatility spike takes off 15. Confidence cannot be High (it is capped at 69) while the metal's price moves clearly against a bullish or bearish read (price confirmation 0.3 or less).
 5. **Regime awareness.**
    - The textbook links break for long stretches. For example, gold rallied with high real yields in 2023–24 on central-bank buying.
    - The History page plots the rolling 120-day correlation of each driver with gold.
